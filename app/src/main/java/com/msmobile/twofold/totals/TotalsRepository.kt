@@ -1,0 +1,42 @@
+package com.msmobile.twofold.totals
+
+import com.msmobile.twofold.device.DeviceChecks
+import com.msmobile.twofold.device.OwnDevice
+import com.msmobile.twofold.storage.SessionStore
+import com.msmobile.twofold.util.DateTimeProvider
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class TotalsRepository @Inject constructor(
+    private val store: SessionStore,
+    private val ownDevice: OwnDevice,
+    private val checks: DeviceChecks,
+    private val merger: IntervalMerger,
+    private val dateTimeProvider: DateTimeProvider,
+) {
+    private val _today = MutableStateFlow<TodaySummary?>(null)
+    val today: StateFlow<TodaySummary?> = _today
+
+    suspend fun reload() {
+        val now = dateTimeProvider.nowDate().time
+        val day = DayRange.local(now, dateTimeProvider.zoneId())
+        val devices = listOf(ownDevice.current()) + store.devices()
+        val totals = merger.totals(
+            devices.associate { device -> device.id to store.sessions(device.id, day).map { it.interval } },
+            day,
+        )
+        _today.value = TodaySummary(
+            combined = totals.combined,
+            overlap = totals.overlap,
+            devices = devices.map { TodaySummary.DeviceTotal(it, totals.perDevice.getValue(it.id), totals.usage.getValue(it.id)) },
+            shared = totals.shared,
+            dayStart = day.start,
+            calculatedAt = now,
+            hasUsageAccess = checks.hasUsageAccess(),
+            syncStatus = store.state().syncStatus,
+        )
+    }
+}

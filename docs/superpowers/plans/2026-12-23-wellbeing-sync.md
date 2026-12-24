@@ -1,5 +1,8 @@
 # Wellbeing Sync Implementation Plan
 
+> Written before the app was named **Twofold**. "Wellbeing Sync" and `com.msmobile.wellbeingsync` below mean Twofold and
+> `com.msmobile.twofold`. The setup checklist became an onboarding flow, a home screen and a settings screen.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** An Android app whose widget shows one screen-time total for a phone and a tablet, counting time when both are in use once.

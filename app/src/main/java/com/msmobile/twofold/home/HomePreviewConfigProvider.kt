@@ -1,31 +1,49 @@
 package com.msmobile.twofold.home
 
-import androidx.annotation.VisibleForTesting
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
-import com.msmobile.twofold.R
-import com.msmobile.twofold.util.StringResource
+import com.msmobile.twofold.today.TodayUiState
+import com.msmobile.twofold.today.previewTodayUiState
 
-/** Shared base state. Never edit it to show a new case — add a variant with `.copy(...)` at the end. */
-internal val previewHomeUiState = HomeViewModel.UiState(
-    title = StringResource(R.string.home_title, listOf("2026-01-01")),
-)
-
-@VisibleForTesting
 internal class HomePreviewConfigProvider : PreviewParameterProvider<HomePreviewConfig> {
+    private val phoneOnly = previewTodayUiState.copy(
+        combined = "2h 10m",
+        shared = null,
+        devices = previewTodayUiState.devices.take(1),
+        timeline = previewTodayUiState.timeline?.let { it.copy(lanes = it.lanes.take(1), shared = emptyList()) },
+    )
+    private val staleTablet = previewTodayUiState.devices[1].copy(
+        total = null,
+        updatedAt = "22/12 21:40",
+        isStale = true,
+    )
+
     override val values = sequenceOf(
-        HomePreviewConfig(configName = "Default", uiState = previewHomeUiState),
+        HomePreviewConfig("Both devices", HomeViewModel.UiState(previewTodayUiState)),
+        HomePreviewConfig("Syncing", HomeViewModel.UiState(previewTodayUiState, isSyncing = true)),
         HomePreviewConfig(
-            configName = "Loading",
-            uiState = previewHomeUiState.copy(eventState = HomeViewModel.UiEventState.Loading),
+            "Other device missing",
+            HomeViewModel.UiState(phoneOnly.copy(notice = TodayUiState.Notice.OTHER_DEVICE)),
+        ),
+        HomePreviewConfig(
+            "Drive not connected",
+            HomeViewModel.UiState(phoneOnly.copy(notice = TodayUiState.Notice.CONNECT_DRIVE)),
+        ),
+        HomePreviewConfig(
+            "No usage access",
+            HomeViewModel.UiState(
+                phoneOnly.copy(combined = "0m", timeline = null, notice = TodayUiState.Notice.USAGE_ACCESS),
+            ),
+        ),
+        HomePreviewConfig(
+            "Other device without data",
+            HomeViewModel.UiState(
+                previewTodayUiState.copy(shared = null, devices = previewTodayUiState.devices.take(1) + staleTablet),
+            ),
         ),
     )
 
     override fun getDisplayName(index: Int): String = values.elementAt(index).configName
 }
 
-/** One screenshot-test case of the Home screen. */
-@VisibleForTesting
-internal data class HomePreviewConfig(
-    val configName: String,
-    val uiState: HomeViewModel.UiState,
-)
+/** One screenshot-test case of the home screen. */
+internal data class HomePreviewConfig(val configName: String, val uiState: HomeViewModel.UiState)

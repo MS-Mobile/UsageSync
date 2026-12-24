@@ -2,10 +2,20 @@ package com.msmobile.twofold.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val Primary80 = Color(0xFFB8C4FF)
-val Secondary80 = Color(0xFFC2C5DD)
-val Tertiary80 = Color(0xFFE4BAD9)
+val Ink = Color(0xFF10212B)
+val InkMuted = Color(0xFF52636D)
+val Mist = Color(0xFFF3F6F7)
+val MistDeep = Color(0xFFE4EBEE)
+val Snow = Color(0xFFFFFFFF)
 
-val Primary40 = Color(0xFF4A5C92)
-val Secondary40 = Color(0xFF5A5D72)
-val Tertiary40 = Color(0xFF75546F)
+val Night = Color(0xFF0D171D)
+val NightCard = Color(0xFF17242C)
+val NightDeep = Color(0xFF263843)
+val MistMuted = Color(0xFFA9BAC3)
+
+val PhoneAmber = Color(0xFFF2A33A)
+val TabletBlue = Color(0xFF3E7FC1)
+val OtherGray = Color(0xFF8A9BA5)
+
+val AlertLight = Color(0xFFB3401E)
+val AlertDark = Color(0xFFFFB59E)

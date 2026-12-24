@@ -8,6 +8,7 @@ plugins {
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.compose.screenshot)
+    alias(libs.plugins.androidx.room)
 }
 
 android {
@@ -75,6 +76,9 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
     experimentalProperties["android.experimental.enableScreenshotTest"] = true
 }
 
@@ -84,7 +88,32 @@ kotlin {
     }
 }
 
+room {
+    schemaDirectory("$projectDir/schemas")
+}
+
+// Rendered times must not depend on the machine running the tests.
+tasks.withType<Test>().configureEach {
+    systemProperty("user.timezone", "UTC")
+}
+
 dependencies {
+    implementation(libs.glance.appwidget)
+    implementation(libs.glance.material3)
+    implementation(libs.hilt.work)
+    implementation(libs.kotlinx.coroutines.play.services)
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.okhttp)
+    implementation(libs.play.services.auth)
+    implementation(libs.room.ktx)
+    implementation(libs.room.runtime)
+    implementation(libs.work.runtime)
+    ksp(libs.androidx.hilt.compiler)
+    ksp(libs.room.compiler)
+    testImplementation(libs.glance.appwidget.testing)
+    testImplementation(libs.mockwebserver)
+    testImplementation(libs.robolectric)
+
     implementation(libs.core.ktx)
     implementation(libs.lifecycle.runtime.ktx)
     implementation(libs.lifecycle.compose)

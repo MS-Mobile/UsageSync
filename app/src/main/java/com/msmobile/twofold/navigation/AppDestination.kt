@@ -10,5 +10,11 @@ import kotlinx.serialization.Serializable
 @Serializable
 sealed interface AppDestination : NavKey {
     @Serializable
+    data object Onboarding : AppDestination
+
+    @Serializable
     data object Home : AppDestination
+
+    @Serializable
+    data object Settings : AppDestination
 }

@@ -1,0 +1,81 @@
+package com.msmobile.twofold.onboarding
+
+import com.msmobile.twofold.device.DeviceChecks
+import com.msmobile.twofold.onboarding.OnboardingViewModel.Step
+import com.msmobile.twofold.onboarding.OnboardingViewModel.UiEvent
+import com.msmobile.twofold.refresh.RefreshScheduler
+import com.msmobile.twofold.storage.SessionStore
+import com.msmobile.twofold.util.MainDispatcherRule
+import com.msmobile.twofold.util.MockReferenceHolder
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.mockito.kotlin.any
+import org.mockito.kotlin.doReturnConsecutively
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.verifyBlocking
+
+class OnboardingViewModelTest {
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
+
+    @Test
+    fun `returning from Settings with access moves on by itself`() {
+        // Asked once when leaving the welcome step, then again after returning.
+        val viewModel = createViewModel(usageAccess = listOf(false, true))
+        viewModel.onEvent(UiEvent.NextClicked)
+        assertEquals(Step.USAGE, viewModel.uiState.value.step)
+        viewModel.onEvent(UiEvent.Resumed)
+        assertEquals(Step.DRIVE, viewModel.uiState.value.step)
+    }
+
+    @Test
+    fun `returning without access stays on the step`() {
+        val viewModel = createViewModel(usageAccess = listOf(false))
+        viewModel.onEvent(UiEvent.NextClicked)
+        viewModel.onEvent(UiEvent.Resumed)
+        assertEquals(Step.USAGE, viewModel.uiState.value.step)
+    }
+
+    @Test
+    fun `usage step is skipped both ways when access exists`() {
+        val viewModel = createViewModel(usageAccess = listOf(true))
+        viewModel.onEvent(UiEvent.NextClicked)
+        assertEquals(Step.DRIVE, viewModel.uiState.value.step)
+        viewModel.onEvent(UiEvent.BackClicked)
+        assertEquals(Step.WELCOME, viewModel.uiState.value.step)
+    }
+
+    @Test
+    fun `connecting Drive syncs and moves on`() {
+        val schedulerRef = MockReferenceHolder<RefreshScheduler>()
+        val viewModel = createViewModel(usageAccess = listOf(true), schedulerRef = schedulerRef)
+        viewModel.onEvent(UiEvent.NextClicked)
+        viewModel.onEvent(UiEvent.DriveConnected)
+        assertEquals(Step.BACKGROUND, viewModel.uiState.value.step)
+        verify(requireNotNull(schedulerRef.value)).refreshNow()
+    }
+
+    @Test
+    fun `finishing is remembered`() {
+        val storeRef = MockReferenceHolder<SessionStore>()
+        val viewModel = createViewModel(storeRef = storeRef)
+        viewModel.onEvent(UiEvent.Finished)
+        verifyBlocking(requireNotNull(storeRef.value)) { updateState(any()) }
+        assertEquals(OnboardingViewModel.UiEventState.Finished, viewModel.uiState.value.eventState)
+    }
+
+    private fun createViewModel(
+        usageAccess: List<Boolean> = listOf(false),
+        schedulerRef: MockReferenceHolder<RefreshScheduler>? = null,
+        storeRef: MockReferenceHolder<SessionStore>? = null,
+    ): OnboardingViewModel {
+        val checks = mock<DeviceChecks> { on { hasUsageAccess() } doReturnConsecutively usageAccess }
+        val scheduler = mock<RefreshScheduler>()
+        val store = mock<SessionStore>()
+        schedulerRef?.value = scheduler
+        storeRef?.value = store
+        return OnboardingViewModel(checks, store, scheduler)
+    }
+}

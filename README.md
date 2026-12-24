@@ -2,16 +2,29 @@
 
 One screen-time total across your Android devices.
 
-## Screenshots
+Twofold reads each device's own usage record, syncs it through a private folder in your Google Drive, and
+merges the times. When two devices are in use at once, that time counts once. Digital Wellbeing keeps doing
+timers and app limits; Twofold only measures.
 
-<!-- Add images from docs/screenshots/ -->
+## Google Drive setup
+
+Without this, the app works on one device but cannot connect to Drive. Once per app:
+
+1. In [Google Cloud Console](https://console.cloud.google.com/), create a project and enable the **Google Drive API**.
+2. Set up the consent screen (audience: External), add the scope `drive.appdata`, and publish it to
+   **In production**. In *Testing*, sign-ins expire after 7 days.
+3. Create an OAuth client of type **Android** with the package name (`com.msmobile.twofold.debug` for debug builds,
+   `com.msmobile.twofold` for release) and the SHA-1 of the key that signs it.
+
+No client ID or secret goes into the app. Install builds signed with the same key on every device.
 
 ## Tech Stack
 
-- **Kotlin** + **Jetpack Compose** (Material 3, dynamic color)
+- **Kotlin** + **Jetpack Compose** (Material 3)
 - **MVVM + unidirectional data flow** (`StateFlow<UiState>` / `UiEvent`)
 - **Hilt** for dependency injection
 - **Navigation 3** with `@Serializable` destination keys
+- **Room**, **WorkManager**, **Glance** widget, **OkHttp** (Drive REST API)
 - **Coroutines / Flow**
 - **JUnit 4 + Mockito-Kotlin** unit tests, **Compose Preview Screenshot Testing**
 
@@ -19,7 +32,7 @@ One screen-time total across your Android devices.
 
 - Android Studio (latest stable)
 - JDK 21
-- Android SDK — levels are defined in `gradle/libs.versions.toml` (min 26)
+- Android SDK — levels are defined in `gradle/libs.versions.toml` (min 29)
 
 ## Getting Started
 

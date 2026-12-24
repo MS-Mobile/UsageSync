@@ -1,5 +1,8 @@
 # Wellbeing Sync: design
 
+> Written before the app was named **Twofold**. "Wellbeing Sync" and `com.msmobile.wellbeingsync` below mean Twofold and
+> `com.msmobile.twofold`. The setup checklist became an onboarding flow, a home screen and a settings screen.
+
 Date: 2026-12-23
 Status: awaiting review
 
