@@ -8,6 +8,8 @@ import dagger.hilt.android.EntryPointAccessors
 
 class RefreshAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        EntryPointAccessors.fromApplication(context, WidgetEntryPoint::class.java).refreshScheduler().refreshNow()
+        val entryPoint = EntryPointAccessors.fromApplication(context, WidgetEntryPoint::class.java)
+        // Scheduling again would cancel the running refresh and start over.
+        if (!entryPoint.refresher().isRefreshing.value) entryPoint.refreshScheduler().refreshNow()
     }
 }

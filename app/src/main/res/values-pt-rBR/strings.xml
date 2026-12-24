@@ -39,6 +39,7 @@
     <string name="home_settings">Configurações</string>
     <string name="home_notice_usage">Permita o acesso ao uso para contar seu tempo.</string>
     <string name="home_notice_drive">Conecte o Google Drive para adicionar os outros aparelhos.</string>
+    <string name="home_notice_first_sync">Drive conectado. Procurando seus outros aparelhos…</string>
     <string name="home_notice_other">Agora instale o UsageSync nos outros aparelhos e use a mesma conta Google.</string>
     <string name="home_fix">Corrigir</string>
     <string name="home_connect">Conectar</string>
@@ -61,11 +62,13 @@
     <string name="settings_no_devices">Nenhum ainda. Instale o UsageSync nos outros aparelhos e use a mesma conta Google.</string>
     <string name="settings_remove">Remover</string>
     <string name="settings_cancel">Cancelar</string>
+    <string name="settings_removing">Removendo…</string>
     <string name="settings_remove_title">Remover %1$s?</string>
     <string name="settings_remove_text">O histórico de uso dele será excluído para sempre do Google Drive e deste aparelho. Ele volta se aquele aparelho sincronizar de novo.</string>
     <string name="settings_failed">Não funcionou. Verifique sua conexão e tente de novo.</string>
 
     <string name="status_never">Não conectado</string>
+    <string name="status_first_sync">Primeira sincronização em andamento…</string>
     <string name="status_ok">Sincronizado %1$s</string>
     <string name="status_sign_in">Entre de novo</string>
     <string name="status_full">O Google Drive está cheio</string>
@@ -80,5 +83,6 @@
     <string name="widget_refresh">Atualizar</string>
     <string name="widget_usage">Permita o acesso ao uso</string>
     <string name="widget_drive">Conecte o Google Drive</string>
+    <string name="widget_first_sync">Primeira sincronização em andamento…</string>
     <string name="widget_other">Configure os outros aparelhos</string>
 </resources>

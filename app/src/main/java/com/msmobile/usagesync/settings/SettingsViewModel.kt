@@ -35,6 +35,9 @@ class SettingsViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(UiState())
     val uiState: StateFlow<UiState> = _uiState
 
+    /** Devices whose files are still being deleted from Drive. */
+    private val removing = mutableSetOf<String>()
+
     fun onEvent(event: UiEvent) {
         when (event) {
             UiEvent.Resumed -> viewModelScope.launch { load() }
@@ -74,6 +77,7 @@ class SettingsViewModel @Inject constructor(
     private fun onRemoveConfirmed() {
         val device = _uiState.value.deviceToRemove ?: return
         _uiState.update { it.copy(deviceToRemove = null) }
+        setRemoving(device.id, true)
         viewModelScope.launch {
             try {
                 syncEngine.removeDevice(device.id)
@@ -82,7 +86,16 @@ class SettingsViewModel @Inject constructor(
                 _uiState.update { it.copy(eventState = UiEventState.RemoveFailed) }
             } catch (_: DriveAuthException) {
                 _uiState.update { it.copy(eventState = UiEventState.RemoveFailed) }
+            } finally {
+                setRemoving(device.id, false)
             }
+        }
+    }
+
+    private fun setRemoving(deviceId: String, isRemoving: Boolean) {
+        if (isRemoving) removing += deviceId else removing -= deviceId
+        _uiState.update { state ->
+            state.copy(otherDevices = state.otherDevices.map { it.copy(isRemoving = it.id in removing) })
         }
     }
 
@@ -95,7 +108,7 @@ class SettingsViewModel @Inject constructor(
     private suspend fun load() {
         val state = store.state()
         val own = ownDevice.current()
-        val others = store.devices().map { OtherDevice(it.id, it.name, format(it)) }
+        val others = store.devices().map { OtherDevice(it.id, it.name, format(it), it.id in removing) }
         _uiState.update {
             it.copy(
                 hasUsageAccess = checks.hasUsageAccess(),
@@ -140,7 +153,7 @@ class SettingsViewModel @Inject constructor(
         data object RemoveFailed : UiEventState()
     }
 
-    data class OtherDevice(val id: String, val name: String, val updatedAt: String)
+    data class OtherDevice(val id: String, val name: String, val updatedAt: String, val isRemoving: Boolean = false)
 
     data class UiState(
         val hasUsageAccess: Boolean = false,
@@ -157,6 +170,6 @@ class SettingsViewModel @Inject constructor(
         val eventState: UiEventState = UiEventState.Idle,
     ) {
         val isDriveConnected: Boolean
-            get() = syncStatus != SyncStatus.NEVER && syncStatus != SyncStatus.NEEDS_SIGN_IN
+            get() = syncStatus.isDriveConnected
     }
 }

@@ -4,6 +4,8 @@ import android.app.PendingIntent
 import android.content.Intent
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.msmobile.usagesync.storage.SessionStore
+import com.msmobile.usagesync.sync.SyncStatus
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -15,6 +17,7 @@ import javax.inject.Inject
 @HiltViewModel
 class DriveConnectViewModel @Inject constructor(
     private val authorization: GoogleAuthorization,
+    private val store: SessionStore,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow<UiState>(UiState.Idle)
     val uiState: StateFlow<UiState> = _uiState
@@ -22,8 +25,7 @@ class DriveConnectViewModel @Inject constructor(
     fun onEvent(event: UiEvent) {
         when (event) {
             UiEvent.ConnectClicked -> onConnectClicked()
-            is UiEvent.ConsentFinished ->
-                _uiState.value = if (authorization.isGranted(event.data)) UiState.Connected else UiState.Failed
+            is UiEvent.ConsentFinished -> onConsentFinished(event.data)
             UiEvent.StateHandled -> _uiState.value = UiState.Idle
         }
     }
@@ -31,11 +33,25 @@ class DriveConnectViewModel @Inject constructor(
     private fun onConnectClicked() {
         viewModelScope.launch {
             _uiState.value = try {
-                authorization.consentRequest()?.let(UiState::ShowConsent) ?: UiState.Connected
+                authorization.consentRequest()?.let(UiState::ShowConsent) ?: connected()
             } catch (_: IOException) {
                 UiState.Failed
             }
         }
+    }
+
+    private fun onConsentFinished(data: Intent?) {
+        viewModelScope.launch {
+            _uiState.value = if (authorization.isGranted(data)) connected() else UiState.Failed
+        }
+    }
+
+    /** Saved before the first sync starts, so nothing asks to connect Drive while it runs. */
+    private suspend fun connected(): UiState {
+        store.updateState {
+            if (it.syncStatus.isDriveConnected) it else it.copy(syncStatus = SyncStatus.FIRST_SYNC)
+        }
+        return UiState.Connected
     }
 
     // --- Nested types stay at the bottom of the file ---

@@ -234,6 +234,7 @@ private fun OtherDevices(devices: List<OtherDevice>, onRemove: (OtherDevice) -> 
             isDone = false,
             action = stringResource(R.string.settings_remove),
             onAction = { onRemove(device) },
+            progress = if (device.isRemoving) stringResource(R.string.settings_removing) else null,
         )
     }
 }
@@ -254,6 +255,7 @@ private fun RemoveDialog(device: OtherDevice, onEvent: (UiEvent) -> Unit) = Aler
 @Composable
 private fun statusText(uiState: UiState): String = when (uiState.syncStatus) {
     SyncStatus.NEVER -> stringResource(R.string.status_never)
+    SyncStatus.FIRST_SYNC -> stringResource(R.string.status_first_sync)
     SyncStatus.OK -> stringResource(R.string.status_ok, uiState.lastSyncAt)
     SyncStatus.NEEDS_SIGN_IN -> stringResource(R.string.status_sign_in)
     SyncStatus.DRIVE_FULL -> stringResource(R.string.status_full)

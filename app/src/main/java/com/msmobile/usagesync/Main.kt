@@ -17,6 +17,7 @@ import androidx.navigation3.ui.NavDisplay
 import com.msmobile.usagesync.apps.DeviceAppsScreen
 import com.msmobile.usagesync.home.HomeScreen
 import com.msmobile.usagesync.navigation.AppDestination
+import com.msmobile.usagesync.navigation.goBack
 import com.msmobile.usagesync.onboarding.OnboardingScreen
 import com.msmobile.usagesync.settings.SettingsScreen
 import com.msmobile.usagesync.ui.theme.UsageSyncTheme
@@ -48,7 +49,7 @@ private fun AppNavigation(start: AppDestination, openApps: Boolean, onAppsOpened
     }
     NavDisplay(
         backStack = backStack,
-        onBack = { backStack.removeLastOrNull() },
+        onBack = { backStack.goBack() },
         entryDecorators = listOf(
             rememberSaveableStateHolderNavEntryDecorator(),
             rememberViewModelStoreNavEntryDecorator(),
@@ -69,10 +70,10 @@ private fun AppNavigation(start: AppDestination, openApps: Boolean, onAppsOpened
                 )
             }
             entry<AppDestination.DeviceApps> {
-                DeviceAppsScreen(deviceId = it.deviceId, onNavigateUp = { backStack.removeLastOrNull() })
+                DeviceAppsScreen(deviceId = it.deviceId, onNavigateUp = { backStack.goBack() })
             }
             entry<AppDestination.Settings> {
-                SettingsScreen(onNavigateUp = { backStack.removeLastOrNull() })
+                SettingsScreen(onNavigateUp = { backStack.goBack() })
             }
         },
     )

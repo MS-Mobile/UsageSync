@@ -37,5 +37,5 @@ data class TodayUiState(
     /** Position and width as fractions of the timeline. */
     data class Span(val start: Float, val width: Float)
 
-    enum class Notice { NONE, USAGE_ACCESS, CONNECT_DRIVE, OTHER_DEVICE }
+    enum class Notice { NONE, USAGE_ACCESS, CONNECT_DRIVE, FIRST_SYNC, OTHER_DEVICE }
 }

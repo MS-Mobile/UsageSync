@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -26,7 +27,7 @@ import com.msmobile.usagesync.R
 import com.msmobile.usagesync.ui.theme.Snow
 import com.msmobile.usagesync.ui.theme.TabletBlue
 
-/** One setting: a check mark once [isDone], otherwise a button that leads to it. */
+/** One setting: a check mark once [isDone], otherwise a button that leads to it. [progress] replaces both. */
 @Composable
 fun SettingCard(
     title: String,
@@ -35,6 +36,7 @@ fun SettingCard(
     action: String,
     onAction: () -> Unit,
     modifier: Modifier = Modifier,
+    progress: String? = null,
 ) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
@@ -56,7 +58,11 @@ fun SettingCard(
                     )
                 }
             }
-            if (isDone) DoneMark() else SmallButton(action, onAction)
+            when {
+                progress != null -> ProgressLabel(progress, Modifier.heightIn(min = 48.dp))
+                isDone -> DoneMark()
+                else -> SmallButton(action, onAction)
+            }
         }
     }
 }
