@@ -13,7 +13,7 @@
     <string name="onboarding_drive_connect">Connect Google Drive</string>
     <string name="onboarding_not_now">Not now</string>
     <string name="onboarding_background_title">Keep your total up to date</string>
-    <string name="onboarding_background_text">Android may stop UsageSync to save battery. This lets it wake up, sync and go back to sleep.</string>
+    <string name="onboarding_background_text">Android may stop UsageSync to save battery. This lets it wake up, update and go back to sleep.</string>
     <string name="onboarding_continue">Continue</string>
     <string name="onboarding_widget_title">Put it on your home screen</string>
     <string name="onboarding_widget_text">Your combined time at a glance. Then install UsageSync on your other device to complete the pair.</string>
@@ -39,7 +39,7 @@
     <string name="home_sync">Sync now</string>
     <string name="home_syncing">Syncing…</string>
     <string name="home_settings">Settings</string>
-    <string name="home_notice_usage">UsageSync needs usage access to count your time.</string>
+    <string name="home_notice_usage">Allow usage access to count your time.</string>
     <string name="home_notice_drive">Connect Google Drive to add your other device.</string>
     <string name="home_notice_other">Now install UsageSync on your other device and use the same Google account.</string>
     <string name="home_fix">Fix</string>

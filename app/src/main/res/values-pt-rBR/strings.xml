@@ -11,7 +11,7 @@
     <string name="onboarding_drive_connect">Conectar o Google Drive</string>
     <string name="onboarding_not_now">Agora não</string>
     <string name="onboarding_background_title">Mantenha seu total em dia</string>
-    <string name="onboarding_background_text">O Android pode parar o UsageSync para economizar bateria. Isto permite que ele acorde, sincronize e volte a dormir.</string>
+    <string name="onboarding_background_text">O Android pode parar o UsageSync para economizar bateria. Isto permite que ele acorde, atualize e volte a dormir.</string>
     <string name="onboarding_continue">Continuar</string>
     <string name="onboarding_widget_title">Coloque na tela inicial</string>
     <string name="onboarding_widget_text">Seu tempo total em um olhar. Depois, instale o UsageSync no outro aparelho para completar o par.</string>
@@ -37,7 +37,7 @@
     <string name="home_sync">Sincronizar agora</string>
     <string name="home_syncing">Sincronizando…</string>
     <string name="home_settings">Configurações</string>
-    <string name="home_notice_usage">O UsageSync precisa do acesso ao uso para contar seu tempo.</string>
+    <string name="home_notice_usage">Permita o acesso ao uso para contar seu tempo.</string>
     <string name="home_notice_drive">Conecte o Google Drive para adicionar o outro aparelho.</string>
     <string name="home_notice_other">Agora instale o UsageSync no outro aparelho e use a mesma conta Google.</string>
     <string name="home_fix">Corrigir</string>
