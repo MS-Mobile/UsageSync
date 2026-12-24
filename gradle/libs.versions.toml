@@ -16,6 +16,7 @@ compose-material3 = "1.5.0-rc01"
 compose-screenshot = "0.0.1-alpha16"
 core-ktx = "1.19.1"
 dagger-hilt = "2.61"
+easylauncher = "6.4.1"
 espresso-core = "3.7.0"
 hilt-androidx = "1.4.0"
 javapoet = "1.13.0"
@@ -95,5 +96,6 @@ com-google-dagger-hilt-android = { id = "com.google.dagger.hilt.android", versio
 com-google-devtools-ksp = { id = "com.google.devtools.ksp", version.ref = "com-google-devtools-ksp" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 compose-screenshot = { id = "com.android.compose.screenshot", version.ref = "compose-screenshot" }
+easylauncher = { id = "com.starter.easylauncher", version.ref = "easylauncher" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 org-jetbrains-kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }

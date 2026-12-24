@@ -7,6 +7,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization) apply false
     alias(libs.plugins.compose.screenshot) apply false
     alias(libs.plugins.androidx.room) apply false
+    alias(libs.plugins.easylauncher) apply false
 }
 
 buildscript {
