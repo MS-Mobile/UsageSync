@@ -12,6 +12,7 @@ import androidx.glance.LocalContext
 import androidx.glance.LocalSize
 import androidx.glance.action.Action
 import androidx.glance.action.clickable
+import androidx.glance.appwidget.CircularProgressIndicator
 import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.appWidgetBackground
@@ -29,6 +30,8 @@ import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import androidx.glance.layout.width
+import androidx.glance.semantics.contentDescription
+import androidx.glance.semantics.semantics
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
@@ -39,7 +42,7 @@ import com.msmobile.usagesync.today.TodayUiState
 import com.msmobile.usagesync.ui.theme.appColor
 
 @Composable
-internal fun TotalsWidgetContent(state: TodayUiState, opacity: Int = 100) {
+internal fun TotalsWidgetContent(state: TodayUiState, opacity: Int = 100, isRefreshing: Boolean = false) {
     val size = LocalSize.current
     val isLarge = size.height >= TotalsWidget.LARGE.height && size.width >= TotalsWidget.LARGE.width
     // A notice is something to fix, and Home is where the fix is.
@@ -52,7 +55,7 @@ internal fun TotalsWidgetContent(state: TodayUiState, opacity: Int = 100) {
             .padding(horizontal = if (isLarge) 20.dp else 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (isLarge) Large(state, open) else Total(state, isLarge = false)
+        if (isLarge) Large(state, isRefreshing, open) else Total(state, isLarge = false)
     }
 }
 
@@ -79,21 +82,10 @@ private fun Total(state: TodayUiState, isLarge: Boolean) {
 
 /** Each area takes [open] itself: Xiaomi's launcher otherwise runs the refresh button's action when they are tapped. */
 @Composable
-private fun Large(state: TodayUiState, open: Action) {
+private fun Large(state: TodayUiState, isRefreshing: Boolean, open: Action) {
     Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Box(modifier = GlanceModifier.defaultWeight().clickable(open)) { Total(state, isLarge = true) }
-        Box(
-            modifier = GlanceModifier.size(48.dp).cornerRadius(24.dp).background(WidgetColors.button)
-                .clickable(actionRunCallback<RefreshAction>()),
-            contentAlignment = Alignment.Center,
-        ) {
-            Image(
-                provider = ImageProvider(R.drawable.ic_refresh),
-                contentDescription = string(R.string.widget_refresh),
-                colorFilter = ColorFilter.tint(WidgetColors.text),
-                modifier = GlanceModifier.size(20.dp),
-            )
-        }
+        RefreshButton(isRefreshing)
     }
     Spacer(GlanceModifier.height(8.dp))
     if (state.topApps.isNotEmpty()) Bar(state.topApps)
@@ -103,6 +95,30 @@ private fun Large(state: TodayUiState, open: Action) {
         Legend(state.topApps, open)
     } else {
         Label(string(notice), color = WidgetColors.alert)
+    }
+}
+
+@Composable
+private fun RefreshButton(isRefreshing: Boolean) {
+    Box(
+        modifier = GlanceModifier.size(48.dp).cornerRadius(24.dp).background(WidgetColors.button)
+            .clickable(actionRunCallback<RefreshAction>()),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (isRefreshing) {
+            val syncing = string(R.string.home_syncing)
+            CircularProgressIndicator(
+                modifier = GlanceModifier.size(24.dp).semantics { contentDescription = syncing },
+                color = WidgetColors.text,
+            )
+        } else {
+            Image(
+                provider = ImageProvider(R.drawable.ic_refresh),
+                contentDescription = string(R.string.widget_refresh),
+                colorFilter = ColorFilter.tint(WidgetColors.text),
+                modifier = GlanceModifier.size(20.dp),
+            )
+        }
     }
 }
 
