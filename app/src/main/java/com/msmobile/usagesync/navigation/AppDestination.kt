@@ -17,4 +17,7 @@ sealed interface AppDestination : NavKey {
 
     @Serializable
     data object Settings : AppDestination
+
+    @Serializable
+    data class DeviceApps(val deviceId: String) : AppDestination
 }

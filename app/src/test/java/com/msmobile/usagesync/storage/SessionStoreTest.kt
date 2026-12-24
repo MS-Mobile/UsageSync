@@ -36,10 +36,11 @@ class SessionStoreTest {
     @Test
     fun `replaceRemoteDay swaps that day and records the checksum`() = runBlocking {
         store.insert("b", listOf(Session("x", 5, 9), Session("x", 100, 110)))
-        store.replaceRemoteDay("b", Interval(0, 50), listOf(Session("z", 7, 8)), "file", "md5")
+        store.replaceRemoteDay("b", Interval(0, 50), listOf(Session("z", 7, 8)), mapOf("z" to "Zed"), "file", "md5")
 
         assertEquals(listOf(Session("z", 7, 8), Session("x", 100, 110)), store.sessions("b", all))
         assertEquals(mapOf("file" to "md5"), store.remoteChecksums())
+        assertEquals(mapOf("z" to "Zed"), store.appNames())
     }
 
     @Test

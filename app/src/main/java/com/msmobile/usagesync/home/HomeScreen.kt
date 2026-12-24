@@ -21,6 +21,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -58,7 +59,11 @@ import com.msmobile.usagesync.ui.views.SmallButton
 import com.msmobile.usagesync.util.SystemSettings
 
 @Composable
-fun HomeScreen(onOpenSettings: () -> Unit, viewModel: HomeViewModel = hiltViewModel()) {
+fun HomeScreen(
+    onOpenSettings: () -> Unit,
+    onOpenDevice: (String) -> Unit,
+    viewModel: HomeViewModel = hiltViewModel(),
+) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val settings = remember(context) { SystemSettings(context) }
@@ -68,7 +73,7 @@ fun HomeScreen(onOpenSettings: () -> Unit, viewModel: HomeViewModel = hiltViewMo
         viewModel.onEvent(UiEvent.Resumed)
         onPauseOrDispose { }
     }
-    HomeScreenContent(uiState, viewModel::onEvent, onOpenSettings, settings::usageAccess, connectDrive)
+    HomeScreenContent(uiState, viewModel::onEvent, onOpenSettings, onOpenDevice, settings::usageAccess, connectDrive)
 }
 
 @Composable
@@ -76,6 +81,7 @@ private fun HomeScreenContent(
     uiState: UiState,
     onEvent: (UiEvent) -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenDevice: (String) -> Unit,
     onOpenUsageAccess: () -> Unit,
     onConnectDrive: () -> Unit,
 ) {
@@ -95,7 +101,7 @@ private fun HomeScreenContent(
                         Total(today)
                         Notice(today.notice, onOpenUsageAccess, onConnectDrive)
                         today.timeline?.let { Timeline(it) }
-                        Devices(today.devices)
+                        Devices(today.devices, onOpenDevice)
                     }
                 }
                 PrimaryButton(
@@ -208,22 +214,33 @@ private fun LaneRow(name: String, color: Color, spans: List<TodayUiState.Span>) 
 }
 
 @Composable
-private fun Devices(devices: List<TodayUiState.DeviceRow>) {
+private fun Devices(devices: List<TodayUiState.DeviceRow>, onOpenDevice: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         devices.chunked(2).forEach { pair ->
             Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                pair.forEach { DeviceCard(it, Modifier.weight(1f).fillMaxHeight()) }
+                pair.forEach { DeviceCard(it, { onOpenDevice(it.id) }, Modifier.weight(1f).fillMaxHeight()) }
             }
         }
     }
 }
 
 @Composable
-private fun DeviceCard(device: TodayUiState.DeviceRow, modifier: Modifier) = Card(modifier) {
+private fun DeviceCard(device: TodayUiState.DeviceRow, onClick: () -> Unit, modifier: Modifier) = Surface(
+    onClick = onClick,
+    color = MaterialTheme.colorScheme.surfaceContainerLowest,
+    shape = RoundedCornerShape(24.dp),
+    modifier = modifier,
+) {
     Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(Modifier.size(11.dp).background(device.accent.color, RoundedCornerShape(4.dp)))
-            Text(device.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(device.name, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Icon(
+                Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                contentDescription = stringResource(R.string.home_see_apps),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
         }
         Text(
             device.total ?: stringResource(R.string.home_no_data),
@@ -243,15 +260,15 @@ private fun Caption(text: String, color: Color = MaterialTheme.colorScheme.onSur
     Text(text, fontSize = 13.sp, color = color)
 
 @Composable
-private fun Card(modifier: Modifier = Modifier, content: @Composable () -> Unit) = Surface(
+private fun Card(content: @Composable () -> Unit) = Surface(
     color = MaterialTheme.colorScheme.surfaceContainerLowest,
     shape = RoundedCornerShape(24.dp),
-    modifier = modifier.fillMaxWidth(),
+    modifier = Modifier.fillMaxWidth(),
     content = content,
 )
 
 @PreviewPhone
 @Composable
 internal fun HomeScreenPreview(@PreviewParameter(HomePreviewConfigProvider::class) config: HomePreviewConfig) {
-    UsageSyncTheme { HomeScreenContent(config.uiState, {}, {}, {}, {}) }
+    UsageSyncTheme { HomeScreenContent(config.uiState, {}, {}, {}, {}, {}) }
 }

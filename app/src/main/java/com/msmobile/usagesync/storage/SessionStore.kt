@@ -43,13 +43,18 @@ class SessionStore @Inject constructor(private val database: AppDatabase) {
         deviceId: String,
         day: Interval,
         sessions: List<Session>,
+        appNames: Map<String, String>,
         fileName: String,
         md5: String,
     ) = database.withTransaction {
         dao.deleteSessionsStartingIn(deviceId, day.start, day.end)
         insert(deviceId, sessions)
+        dao.upsertAppNames(appNames.map { (app, name) -> AppNameEntity(app, name) })
         dao.upsertRemoteFile(RemoteFileEntity(fileName, deviceId, md5))
     }
+
+    /** App names sent by other devices, by package name. */
+    suspend fun appNames(): Map<String, String> = dao.appNames().associate { it.app to it.name }
 
     suspend fun remoteChecksums(): Map<String, String> = dao.remoteFiles().associate { it.name to it.md5 }
 

@@ -42,6 +42,9 @@
     <string name="home_notice_other">Agora instale o UsageSync nos outros aparelhos e use a mesma conta Google.</string>
     <string name="home_fix">Corrigir</string>
     <string name="home_connect">Conectar</string>
+    <string name="home_see_apps">Ver tempo por app</string>
+
+    <string name="apps_empty">Nenhum app usado hoje ainda.</string>
 
     <string name="settings_back">Voltar</string>
     <string name="settings_usage">Acesso ao uso</string>

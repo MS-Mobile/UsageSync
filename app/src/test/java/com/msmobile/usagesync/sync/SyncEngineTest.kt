@@ -1,6 +1,7 @@
 package com.msmobile.usagesync.sync
 
 import android.app.Application
+import com.msmobile.usagesync.apps.AppCatalog
 import com.msmobile.usagesync.device.Device
 import com.msmobile.usagesync.device.DeviceKind
 import com.msmobile.usagesync.drive.DriveAuthException
@@ -16,6 +17,8 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.mock
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.IOException
@@ -26,6 +29,7 @@ import java.time.LocalDate
 class SyncEngineTest {
     private val drive = FakeDrive()
     private val codec = SyncCodec()
+    private val catalog = mock<AppCatalog> { on { name("app") } doReturn "My app" }
     private val date = LocalDate.of(2026, 12, 23)
     private val start = DayRange.utc(date).start
     private val now = start + 10_000
@@ -45,6 +49,7 @@ class SyncEngineTest {
         assertEquals(listOf(session(150, 300)), phoneStore.sessions("bb", everything))
         assertEquals(listOf(session(100, 200)), tabletStore.sessions("aa", everything))
         assertEquals(listOf(tablet), phoneStore.devices())
+        assertEquals(mapOf("app" to "My app"), phoneStore.appNames())
         assertNull(phoneStore.state().dirtyFrom)
     }
 
@@ -151,7 +156,7 @@ class SyncEngineTest {
         assertEquals(emptyList<Device>(), tabletStore.devices())
     }
 
-    private fun engine(store: SessionStore) = SyncEngine(drive, store, codec)
+    private fun engine(store: SessionStore) = SyncEngine(drive, store, codec, catalog)
 
     private fun session(from: Long, to: Long) = Session("app", start + from, start + to)
 

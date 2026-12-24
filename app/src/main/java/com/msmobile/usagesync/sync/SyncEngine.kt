@@ -1,5 +1,6 @@
 package com.msmobile.usagesync.sync
 
+import com.msmobile.usagesync.apps.AppCatalog
 import com.msmobile.usagesync.device.Device
 import com.msmobile.usagesync.drive.DriveAuthException
 import com.msmobile.usagesync.drive.DriveClient
@@ -17,6 +18,7 @@ class SyncEngine @Inject constructor(
     private val drive: DriveClient,
     private val store: SessionStore,
     private val codec: SyncCodec,
+    private val catalog: AppCatalog,
 ) {
     suspend fun sync(own: Device, now: Long): SyncStatus {
         val status = try {
@@ -91,7 +93,9 @@ class SyncEngine @Inject constructor(
             val name = FileName.Usage(ownId, date)
             val sessions = store.sessions(ownId, DayRange.utc(date))
             if (sessions.isNotEmpty() || name in ownFiles) {
-                upload(name, codec.encodeUsage(ownId, date, sessions), ownFiles)
+                val apps = sessions.map { it.app }.distinct()
+                val names = apps.mapNotNull { app -> catalog.name(app)?.let { app to it } }.toMap()
+                upload(name, codec.encodeUsage(ownId, date, sessions, names), ownFiles)
             }
             date = date.plusDays(1)
         }
@@ -118,6 +122,7 @@ class SyncEngine @Inject constructor(
                         deviceId = name.deviceId,
                         day = DayRange.utc(name.date),
                         sessions = codec.decodeUsage(text),
+                        appNames = codec.decodeAppNames(text),
                         fileName = name.value,
                         md5 = file.md5Checksum,
                     )

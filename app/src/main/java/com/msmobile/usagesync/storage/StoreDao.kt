@@ -39,6 +39,12 @@ interface StoreDao {
     @Query("DELETE FROM remote_file WHERE deviceId = :deviceId")
     suspend fun deleteRemoteFiles(deviceId: String)
 
+    @Query("SELECT * FROM app_name")
+    suspend fun appNames(): List<AppNameEntity>
+
+    @Upsert
+    suspend fun upsertAppNames(names: List<AppNameEntity>)
+
     @Query("SELECT * FROM app_state WHERE id = 0")
     suspend fun state(): AppState?
 

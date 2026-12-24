@@ -12,20 +12,27 @@ class SyncCodec @Inject constructor() {
     private val json = Json { ignoreUnknownKeys = true }
 
     /** The part of [sessions] inside the UTC [date]. Equal input always gives identical text. */
-    fun encodeUsage(deviceId: String, date: LocalDate, sessions: List<Session>): String {
+    fun encodeUsage(
+        deviceId: String,
+        date: LocalDate,
+        sessions: List<Session>,
+        names: Map<String, String> = emptyMap(),
+    ): String {
         val day = DayRange.utc(date)
         val entries = sessions.mapNotNull { session ->
             session.interval.clipTo(day)?.let {
                 UsageFile.Entry(session.app, it.start, it.end, session.open && it.end == session.end)
             }
         }.sortedWith(compareBy({ it.start }, { it.app }))
-        return json.encodeToString(UsageFile(SCHEMA, deviceId, date.toString(), entries))
+        return json.encodeToString(UsageFile(SCHEMA, deviceId, date.toString(), entries, names.toSortedMap()))
     }
 
     fun decodeUsage(text: String): List<Session> {
         checkSchema(text)
         return json.decodeFromString<UsageFile>(text).sessions.map { Session(it.app, it.start, it.end, it.open) }
     }
+
+    fun decodeAppNames(text: String): Map<String, String> = json.decodeFromString<UsageFile>(text).names
 
     fun encodeDevice(device: Device): String =
         json.encodeToString(DeviceFile(SCHEMA, device.id, device.name, device.kind, device.updatedAt))

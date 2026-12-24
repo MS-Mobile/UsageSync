@@ -44,6 +44,9 @@
     <string name="home_notice_other">Now install UsageSync on your other devices and use the same Google account.</string>
     <string name="home_fix">Fix</string>
     <string name="home_connect">Connect</string>
+    <string name="home_see_apps">See time per app</string>
+
+    <string name="apps_empty">No apps used yet today.</string>
 
     <string name="settings_back">Back</string>
     <string name="settings_usage">Usage access</string>

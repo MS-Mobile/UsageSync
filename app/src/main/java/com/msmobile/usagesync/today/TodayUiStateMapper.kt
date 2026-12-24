@@ -16,8 +16,8 @@ class TodayUiStateMapper @Inject constructor() {
         val devices = summary.devices.take(1) + summary.devices.drop(1).sortedByDescending { it.total }
         val sharedLength = summary.shared.sumOf { it.length }
         return TodayUiState(
-            combined = duration(summary.combined),
-            shared = sharedLength.takeIf { it >= MINUTE }?.let(::duration),
+            combined = durationText(summary.combined),
+            shared = sharedLength.takeIf { it >= MINUTE }?.let(::durationText),
             devices = devices.map { deviceRow(it, summary, accents.getValue(it.device.id), zone) },
             sharedShare = share(sharedLength, summary.combined),
             timeline = timeline(summary, devices, accents, zone),
@@ -43,7 +43,7 @@ class TodayUiStateMapper @Inject constructor() {
             id = item.device.id,
             name = item.device.name,
             accent = accent,
-            total = if (hasDataToday) duration(item.total) else null,
+            total = if (hasDataToday) durationText(item.total) else null,
             updatedAt = when {
                 updatedAt == 0L -> "–"
                 hasDataToday -> TIME.at(updatedAt, zone)
@@ -86,11 +86,6 @@ class TodayUiStateMapper @Inject constructor() {
     }
 
     private fun share(part: Long, whole: Long): Float = if (whole <= 0) 0f else part.toFloat() / whole
-
-    private fun duration(millis: Long): String {
-        val minutes = millis / MINUTE
-        return if (minutes >= 60) "${minutes / 60}h ${minutes % 60}m" else "${minutes}m"
-    }
 
     private fun DateTimeFormatter.at(timestamp: Long, zone: ZoneId): String =
         format(Instant.ofEpochMilli(timestamp).atZone(zone))

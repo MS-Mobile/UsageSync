@@ -13,6 +13,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import com.msmobile.usagesync.apps.DeviceAppsScreen
 import com.msmobile.usagesync.home.HomeScreen
 import com.msmobile.usagesync.navigation.AppDestination
 import com.msmobile.usagesync.onboarding.OnboardingScreen
@@ -54,7 +55,13 @@ private fun AppNavigation(start: AppDestination) {
                 )
             }
             entry<AppDestination.Home> {
-                HomeScreen(onOpenSettings = { backStack.add(AppDestination.Settings) })
+                HomeScreen(
+                    onOpenSettings = { backStack.add(AppDestination.Settings) },
+                    onOpenDevice = { backStack.add(AppDestination.DeviceApps(it)) },
+                )
+            }
+            entry<AppDestination.DeviceApps> {
+                DeviceAppsScreen(deviceId = it.deviceId, onNavigateUp = { backStack.removeLastOrNull() })
             }
             entry<AppDestination.Settings> {
                 SettingsScreen(onNavigateUp = { backStack.removeLastOrNull() })
