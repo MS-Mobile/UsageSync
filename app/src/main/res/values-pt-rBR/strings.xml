@@ -1,5 +1,5 @@
 <resources>
-    <string name="onboarding_welcome_title">Todas as suas telas.\nUm total de verdade.</string>
+    <string name="onboarding_welcome_title">Todas as suas telas.\nUm só total.</string>
     <string name="onboarding_welcome_text">Veja o tempo de todos os seus aparelhos juntos. Quando você usa mais de um ao mesmo tempo, ele conta uma vez só.</string>
     <string name="onboarding_start">Começar</string>
     <string name="onboarding_usage_title">Deixe o UsageSync ler seu tempo de tela</string>
