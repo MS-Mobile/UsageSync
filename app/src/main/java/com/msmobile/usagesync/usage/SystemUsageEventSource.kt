@@ -4,6 +4,7 @@ import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.UserManager
 import com.msmobile.usagesync.device.DeviceChecks
@@ -29,11 +30,26 @@ class SystemUsageEventSource @Inject constructor(
         return events.sortedBy { it.timestamp }
     }
 
-    /** Only the default launcher: Android's Settings app also declares itself as a home screen. */
-    override fun ignoredApps(): Set<String> {
+    /**
+     * The launcher, [SYSTEM_TOOLS] and built-in apps without an icon in the app drawer, such as Google Play services.
+     * Only the default launcher counts: Android's Settings app also declares itself as a home screen.
+     */
+    override fun ignoredApps(apps: Set<String>): Set<String> {
         val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
         val launcher = context.packageManager.resolveActivity(home, PackageManager.MATCH_DEFAULT_ONLY)
-        return setOfNotNull(launcher?.activityInfo?.packageName, "com.android.systemui")
+        return apps.filterTo(mutableSetOf()) {
+            it == launcher?.activityInfo?.packageName || it in SYSTEM_TOOLS || isHiddenSystemApp(it)
+        }
+    }
+
+    private fun isHiddenSystemApp(app: String): Boolean = try {
+        val info = context.packageManager.getApplicationInfo(app, 0)
+        val isSystem = info.flags and ApplicationInfo.FLAG_SYSTEM != 0
+        // An app the user disabled, such as a preinstalled YouTube, loses its icon but was still their choice to open.
+        isSystem && info.enabled && context.packageManager.getLaunchIntentForPackage(app) == null
+    } catch (_: PackageManager.NameNotFoundException) {
+        // Uninstalled since it was used.
+        false
     }
 
     private fun typeOf(eventType: Int): UsageEventType? = when (eventType) {
@@ -46,5 +62,10 @@ class SystemUsageEventSource @Inject constructor(
         -> UsageEventType.CLOSE_ALL
         UsageEvents.Event.DEVICE_STARTUP -> UsageEventType.STARTUP
         else -> null
+    }
+
+    private companion object {
+        /** Xiaomi's Security has an icon, but mostly appears by itself: app lock, install checks, permission prompts. */
+        val SYSTEM_TOOLS = setOf("com.android.systemui", "com.miui.securitycenter")
     }
 }

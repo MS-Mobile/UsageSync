@@ -67,6 +67,19 @@ class UsageCollectorTest {
         assertEquals(listOf(Session("old", 1, 5), Session("a", 10, 20)), stored())
     }
 
+    @Test
+    fun `ignored apps leave the history, and those days are uploaded again`() = runBlocking {
+        store.insert("me", listOf(Session("system", 1, 5), Session("old", 2, 6)))
+        store.insert("other", listOf(Session("system", 1, 5)))
+        source.ignored = setOf("system")
+        source.log += listOf(event(10, RESUMED), event(20, PAUSED))
+        collector.collect("me", 50)
+
+        assertEquals(listOf(Session("old", 2, 6), Session("a", 10, 20)), stored())
+        assertEquals(listOf(Session("system", 1, 5)), store.sessions("other", Interval(0, 10_000)))
+        assertEquals(1L, store.state().dirtyFrom)
+    }
+
     private suspend fun stored() = store.sessions("me", Interval(0, 10_000))
 
     private fun event(at: Long, type: UsageEventType) = UsageEvent(at, type, "a", "Main")
@@ -74,10 +87,11 @@ class UsageCollectorTest {
     private class FakeSource : UsageEventSource {
         val log = mutableListOf<UsageEvent>()
         var available = true
+        var ignored = emptySet<String>()
 
         override fun events(from: Long, until: Long) =
             if (available) log.filter { it.timestamp in from until until } else null
 
-        override fun ignoredApps() = emptySet<String>()
+        override fun ignoredApps(apps: Set<String>) = apps.filterTo(mutableSetOf()) { it in ignored }
     }
 }

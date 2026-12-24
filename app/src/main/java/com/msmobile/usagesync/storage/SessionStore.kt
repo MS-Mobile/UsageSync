@@ -32,16 +32,25 @@ class SessionStore @Inject constructor(private val database: AppDatabase) {
     suspend fun insert(deviceId: String, sessions: List<Session>) =
         dao.upsertSessions(sessions.map { it.toEntity(deviceId) })
 
-    /** Replaces the device's sessions starting at or after [from] and updates the state, all or nothing. */
+    suspend fun apps(deviceId: String): Set<String> = dao.apps(deviceId).toSet()
+
+    /**
+     * Replaces the device's sessions starting at or after [from], drops every session of [ignoredApps] and
+     * updates the state, all or nothing. Days that lose a session are marked to be uploaded again.
+     */
     suspend fun saveCollected(
         deviceId: String,
         from: Long,
         sessions: List<Session>,
+        ignoredApps: Set<String> = emptySet(),
         transform: (AppState) -> AppState,
     ) = database.withTransaction {
         dao.deleteSessionsStartingIn(deviceId, from, Long.MAX_VALUE)
         insert(deviceId, sessions)
-        dao.upsertState(transform(state()))
+        val removedFrom = dao.earliestStartOf(deviceId, ignoredApps)
+        dao.deleteApps(deviceId, ignoredApps)
+        val state = transform(state())
+        dao.upsertState(state.copy(dirtyFrom = listOfNotNull(state.dirtyFrom, removedFrom).minOrNull()))
     }
 
     suspend fun replaceRemoteDay(

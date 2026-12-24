@@ -23,8 +23,10 @@ class UsageCollector @Inject constructor(
             }
             .map { it.copy(open = false) }
 
-        val sessions = orphaned + builder.build(events, now, source.ignoredApps())
-        store.saveCollected(deviceId, from, sessions) { state ->
+        // Stored apps are checked too, so a change in what is ignored also corrects the history.
+        val ignoredApps = source.ignoredApps(store.apps(deviceId) + events.map { it.app })
+        val sessions = orphaned + builder.build(events, now, ignoredApps)
+        store.saveCollected(deviceId, from, sessions, ignoredApps) { state ->
             state.copy(
                 lastEventAt = events.lastOrNull()?.timestamp ?: state.lastEventAt,
                 collectedAt = now,
