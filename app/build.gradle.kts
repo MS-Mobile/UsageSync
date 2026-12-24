@@ -1,3 +1,4 @@
+import com.project.starter.easylauncher.filter.ColorRibbonFilter
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.util.Properties
 
@@ -9,6 +10,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.compose.screenshot)
     alias(libs.plugins.androidx.room)
+    alias(libs.plugins.easylauncher)
 }
 
 android {
@@ -90,6 +92,18 @@ kotlin {
 
 room {
     schemaDirectory("$projectDir/schemas")
+}
+
+// Marks the debug icon, so it can't be mistaken for the release installed next to it.
+easylauncher {
+    buildTypes {
+        create("debug") {
+            filters(customRibbon(gravity = ColorRibbonFilter.Gravity.BOTTOM, label = "DEV"))
+        }
+        create("release") {
+            enable(false)
+        }
+    }
 }
 
 // Rendered times must not depend on the machine running the tests.
