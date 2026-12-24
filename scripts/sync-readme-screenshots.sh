@@ -19,6 +19,11 @@
 # The (method, index) pairs below map to the providers in:
 #   HomePreviewConfigProvider.kt / DeviceAppsPreviewConfigProvider.kt /
 #   OnboardingPreviewConfigProvider.kt (one preview per OnboardingViewModel.Step)
+#
+# widget.png is not listed: the screenshot tool can't render Glance widgets, so
+# it is an emulator capture of the widget showing previewTodayUiState. Retake it
+# by hand when the widget changes.
+#
 # If you reorder those providers, update the indices here to match.
 
 set -eu
@@ -59,7 +64,6 @@ many-devices.png|home/HomeScreenshotTest|HomeScreenPreviewTest|6
 apps-all-devices.png|apps/DeviceAppsScreenshotTest|DeviceAppsScreenPreviewTest|4
 apps-one-device.png|apps/DeviceAppsScreenshotTest|DeviceAppsScreenPreviewTest|5
 drive-sync.png|onboarding/OnboardingScreenshotTest|OnboardingScreenPreviewTest|2
-widget.png|onboarding/OnboardingScreenshotTest|OnboardingScreenPreviewTest|4
 MANIFEST
 
 if [ "$status" -ne 0 ]; then
