@@ -16,11 +16,12 @@ import com.msmobile.usagesync.ui.theme.Snow
 internal object WidgetColors {
     val text = ColorProvider(day = Ink, night = Mist)
     val muted = ColorProvider(day = InkMuted, night = MistMuted)
-    val button = ColorProvider(day = MistDeep, night = NightDeep)
     val alert = ColorProvider(day = AlertLight, night = AlertDark)
 
-    /** [opacity] is in percent. Everything drawn on the background stays solid. */
+    /** [opacity] is in percent. It applies to backgrounds only: text, icons and bars stay solid. */
     fun background(opacity: Int) = ColorProvider(day = Snow.faded(opacity), night = NightCard.faded(opacity))
+
+    fun button(opacity: Int) = ColorProvider(day = MistDeep.faded(opacity), night = NightDeep.faded(opacity))
 
     private fun Color.faded(opacity: Int) = copy(alpha = opacity / 100f)
 }
