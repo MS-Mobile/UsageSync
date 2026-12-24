@@ -67,6 +67,7 @@ private fun AppNavigation(start: AppDestination, openApps: Boolean, onAppsOpened
                 HomeScreen(
                     onOpenSettings = { backStack.add(AppDestination.Settings) },
                     onOpenDevice = { backStack.add(AppDestination.DeviceApps(it)) },
+                    onOpenAllDevices = { backStack.add(AppDestination.DeviceApps(null)) },
                 )
             }
             entry<AppDestination.DeviceApps> {
