@@ -4,3 +4,7 @@
     *** Companion;
     kotlinx.serialization.KSerializer serializer(...);
 }
+# Glance creates action callbacks by name. Its own rule keeps the class but not the constructor.
+-keepclassmembers class * extends androidx.glance.appwidget.action.ActionCallback {
+    <init>();
+}

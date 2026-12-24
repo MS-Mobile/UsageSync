@@ -1,5 +1,6 @@
 package com.msmobile.usagesync.drive
 
+import android.util.Log
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
@@ -78,8 +79,16 @@ class RestDriveClient(
     }
 
     private suspend fun send(request: Request.Builder, token: String): Reply = withContext(dispatcher) {
-        http.newCall(request.header("Authorization", "Bearer $token").build()).execute()
-            .use { Reply(it.code, it.body.string()) }
+        val call = http.newCall(request.header("Authorization", "Bearer $token").build())
+        val start = System.nanoTime()
+        try {
+            call.execute().use { Reply(it.code, it.body.string()) }
+        } finally {
+            val millis = (System.nanoTime() - start) / 1_000_000
+            // The path stops before the file id.
+            val path = call.request().url.encodedPath.substringBefore("/files") + "/files"
+            if (millis > SLOW_MILLIS) Log.i("RestDriveClient", "${call.request().method} $path took $millis ms")
+        }
     }
 
     private class Reply(val code: Int, private val body: String) {
@@ -98,6 +107,7 @@ class RestDriveClient(
     private data class Metadata(val name: String, val parents: List<String>)
 
     private companion object {
+        const val SLOW_MILLIS = 3_000
         val JSON = "application/json; charset=utf-8".toMediaType()
     }
 }

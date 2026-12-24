@@ -55,7 +55,7 @@ internal fun TotalsWidgetContent(state: TodayUiState, opacity: Int = 100, isRefr
             .padding(horizontal = if (isLarge) 20.dp else 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (isLarge) Large(state, isRefreshing, open) else Total(state, isLarge = false)
+        if (isLarge) Large(state, opacity, isRefreshing, open) else Total(state, isLarge = false)
     }
 }
 
@@ -82,10 +82,10 @@ private fun Total(state: TodayUiState, isLarge: Boolean) {
 
 /** Each area takes [open] itself: Xiaomi's launcher otherwise runs the refresh button's action when they are tapped. */
 @Composable
-private fun Large(state: TodayUiState, isRefreshing: Boolean, open: Action) {
+private fun Large(state: TodayUiState, opacity: Int, isRefreshing: Boolean, open: Action) {
     Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Box(modifier = GlanceModifier.defaultWeight().clickable(open)) { Total(state, isLarge = true) }
-        RefreshButton(isRefreshing)
+        RefreshButton(opacity, isRefreshing)
     }
     Spacer(GlanceModifier.height(8.dp))
     if (state.topApps.isNotEmpty()) Bar(state.topApps)
@@ -99,9 +99,9 @@ private fun Large(state: TodayUiState, isRefreshing: Boolean, open: Action) {
 }
 
 @Composable
-private fun RefreshButton(isRefreshing: Boolean) {
+private fun RefreshButton(opacity: Int, isRefreshing: Boolean) {
     Box(
-        modifier = GlanceModifier.size(48.dp).cornerRadius(24.dp).background(WidgetColors.button)
+        modifier = GlanceModifier.size(48.dp).cornerRadius(24.dp).background(WidgetColors.button(opacity))
             .clickable(actionRunCallback<RefreshAction>()),
         contentAlignment = Alignment.Center,
     ) {

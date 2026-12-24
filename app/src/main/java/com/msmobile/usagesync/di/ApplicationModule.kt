@@ -18,6 +18,7 @@ import dagger.hilt.components.SingletonComponent
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import javax.inject.Singleton
+import kotlin.time.Duration.Companion.seconds
 
 @InstallIn(SingletonComponent::class)
 @Module
@@ -46,5 +47,11 @@ class ApplicationModule {
     @Singleton
     @Provides
     fun driveClient(tokens: AccessTokenProvider, dispatcherProvider: DispatcherProvider): DriveClient =
-        RestDriveClient(OkHttpClient(), tokens, "https://www.googleapis.com/".toHttpUrl(), dispatcherProvider.io)
+        RestDriveClient(
+            // The default of 10 seconds has been too short for some Drive answers.
+            http = OkHttpClient.Builder().readTimeout(30.seconds).build(),
+            tokens = tokens,
+            baseUrl = "https://www.googleapis.com/".toHttpUrl(),
+            dispatcher = dispatcherProvider.io,
+        )
 }
