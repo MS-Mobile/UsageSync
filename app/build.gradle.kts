@@ -41,7 +41,7 @@ android {
     signingConfigs {
         create("release") {
             val keystoreFile = System.getenv(EnvKeys.KEYSTORE_FILE)
-            if (keystoreFile != null) {
+            if (!keystoreFile.isNullOrBlank()) {
                 storeFile = file(keystoreFile)
                 storePassword = System.getenv(EnvKeys.KEYSTORE_PASSWORD)
                 keyAlias = System.getenv(EnvKeys.KEYSTORE_ALIAS)
@@ -110,6 +110,26 @@ easylauncher {
 tasks.withType<Test>().configureEach {
     systemProperty("user.timezone", "UTC")
 }
+
+// A blank variable looks set, and the signing error it causes doesn't name it.
+val checkReleaseSigning = tasks.register("checkReleaseSigning") {
+    description = "Fails when a variable that release signing needs is missing or blank."
+    val variables = listOf(EnvKeys.KEYSTORE_FILE, EnvKeys.KEYSTORE_PASSWORD, EnvKeys.KEYSTORE_ALIAS)
+        .associateWith { providers.environmentVariable(it) }
+    doLast {
+        val unusable = variables.filterValues { it.orNull.isNullOrBlank() }.keys
+        if (unusable.isNotEmpty()) {
+            throw GradleException(
+                "Can't sign the release: ${unusable.joinToString()} missing or blank. " +
+                    "See \"Signing a release locally\" in AGENTS.md."
+            )
+        }
+    }
+}
+
+// R8 comes first and is slow, so the check runs before it. Debug builds and tests don't need the key.
+tasks.matching { it.name in setOf("minifyReleaseWithR8", "packageRelease", "packageReleaseBundle") }
+    .configureEach { dependsOn(checkReleaseSigning) }
 
 dependencies {
     implementation(libs.glance.appwidget)
