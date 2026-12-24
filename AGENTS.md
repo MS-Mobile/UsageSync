@@ -135,6 +135,14 @@ Everything is declared in `gradle/libs.versions.toml` — dependencies, plugins 
 - **Cut Release** workflow creates `release/<version>` and opens a PR bumping `master` to the next minor.
 - **Release Build** workflow (run on `release/<version>`) builds the signed APK/AAB, tags `v<name>+<code>` and creates the GitHub Release.
 
+### Signing a release locally
+- Set all three `KEYSTORE_*` variables for that one Gradle run only. The build stops if any is missing or blank; a
+  variable that exists can still hold just a space, so check its value, not only that it is set.
+- Ask the owner for the keystore location if you don't have it. Never print, commit or save the password.
+- Before installing over an existing release, compare the certificate SHA-256 of the new APK
+  (`apksigner verify --print-certs`) with that of the installed one.
+- On a mismatch, stop and ask. Never uninstall to get past it: that deletes the app's data.
+
 ### No Gradle in sandboxed/remote agent sessions
 If `./gradlew` fails downloading the Gradle distribution (403 from a proxy), do not retry or route around it.
 Push the branch, let the PR Build workflow compile and test, read the failures off the check run, and say in
