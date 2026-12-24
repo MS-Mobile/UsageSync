@@ -16,6 +16,15 @@ interface StoreDao {
     @Query("SELECT MIN(startMs) FROM session WHERE deviceId = :deviceId")
     suspend fun earliestStart(deviceId: String): Long?
 
+    @Query("SELECT DISTINCT app FROM session WHERE deviceId = :deviceId")
+    suspend fun apps(deviceId: String): List<String>
+
+    @Query("SELECT MIN(startMs) FROM session WHERE deviceId = :deviceId AND app IN (:apps)")
+    suspend fun earliestStartOf(deviceId: String, apps: Set<String>): Long?
+
+    @Query("DELETE FROM session WHERE deviceId = :deviceId AND app IN (:apps)")
+    suspend fun deleteApps(deviceId: String, apps: Set<String>)
+
     @Upsert
     suspend fun upsertSessions(sessions: List<SessionEntity>)
 
