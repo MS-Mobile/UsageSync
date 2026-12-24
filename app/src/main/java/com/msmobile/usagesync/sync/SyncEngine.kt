@@ -1,5 +1,6 @@
 package com.msmobile.usagesync.sync
 
+import android.util.Log
 import com.msmobile.usagesync.apps.AppCatalog
 import com.msmobile.usagesync.device.Device
 import com.msmobile.usagesync.drive.DriveAuthException
@@ -29,7 +30,8 @@ class SyncEngine @Inject constructor(
             SyncStatus.DRIVE_FULL
         } catch (_: NewerSchemaException) {
             SyncStatus.UPDATE_REQUIRED
-        } catch (_: IOException) {
+        } catch (e: IOException) {
+            Log.w("SyncEngine", "Sync failed", e)
             SyncStatus.NETWORK_ERROR
         }
         val completed = status in COMPLETED
