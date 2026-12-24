@@ -1,0 +1,41 @@
+name: Tech Debt
+description: Record a code smell, shortcut or refactoring to pay back later
+title: "[Tech Debt]: "
+labels: ["tech-debt"]
+body:
+  - type: input
+    id: location
+    attributes:
+      label: Location
+      description: File(s), class or function.
+      placeholder: "app/src/main/java/.../FeatureViewModel.kt"
+    validations:
+      required: true
+  - type: textarea
+    id: smell
+    attributes:
+      label: What's wrong
+      description: The smell and the rule in AGENTS.md it breaks, if any.
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: Impact
+      description: Bugs, test gaps, slower changes — what it costs to leave it.
+    validations:
+      required: true
+  - type: textarea
+    id: fix
+    attributes:
+      label: Suggested Fix
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      options:
+        - Low
+        - Medium
+        - High
+    validations:
+      required: true

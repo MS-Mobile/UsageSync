@@ -1,0 +1,148 @@
+package com.msmobile.usagesync.settings
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.msmobile.usagesync.device.Device
+import com.msmobile.usagesync.device.DeviceChecks
+import com.msmobile.usagesync.device.OwnDevice
+import com.msmobile.usagesync.drive.DriveAuthException
+import com.msmobile.usagesync.refresh.Refresher
+import com.msmobile.usagesync.storage.SessionStore
+import com.msmobile.usagesync.sync.SyncEngine
+import com.msmobile.usagesync.sync.SyncStatus
+import com.msmobile.usagesync.util.DateTimeProvider
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.io.IOException
+import java.time.Instant
+import java.time.format.DateTimeFormatter
+import javax.inject.Inject
+
+@HiltViewModel
+class SettingsViewModel @Inject constructor(
+    private val checks: DeviceChecks,
+    private val store: SessionStore,
+    private val ownDevice: OwnDevice,
+    private val syncEngine: SyncEngine,
+    private val refresher: Refresher,
+    private val dateTimeProvider: DateTimeProvider,
+) : ViewModel() {
+    private val _uiState = MutableStateFlow(UiState())
+    val uiState: StateFlow<UiState> = _uiState
+
+    fun onEvent(event: UiEvent) {
+        when (event) {
+            UiEvent.Resumed -> viewModelScope.launch { load() }
+            UiEvent.DriveConnected -> viewModelScope.launch { refresh() }
+            UiEvent.AutostartOpened -> onAutostartOpened()
+            is UiEvent.NameSaved -> onNameSaved(event.name)
+            is UiEvent.RemoveClicked -> _uiState.update { it.copy(deviceToRemove = event.device) }
+            UiEvent.RemoveCancelled -> _uiState.update { it.copy(deviceToRemove = null) }
+            UiEvent.RemoveConfirmed -> onRemoveConfirmed()
+            UiEvent.EventStateHandled -> _uiState.update { it.copy(eventState = UiEventState.Idle) }
+        }
+    }
+
+    private fun onAutostartOpened() {
+        viewModelScope.launch {
+            store.updateState { it.copy(autostartOpened = true) }
+            load()
+        }
+    }
+
+    private fun onNameSaved(name: String) {
+        viewModelScope.launch {
+            store.updateState { it.copy(deviceName = name.trim().ifEmpty { null }) }
+            refresh()
+        }
+    }
+
+    private fun onRemoveConfirmed() {
+        val device = _uiState.value.deviceToRemove ?: return
+        _uiState.update { it.copy(deviceToRemove = null) }
+        viewModelScope.launch {
+            try {
+                syncEngine.removeDevice(device.id)
+                refresh()
+            } catch (_: IOException) {
+                _uiState.update { it.copy(eventState = UiEventState.RemoveFailed) }
+            } catch (_: DriveAuthException) {
+                _uiState.update { it.copy(eventState = UiEventState.RemoveFailed) }
+            }
+        }
+    }
+
+    private suspend fun refresh() {
+        load()
+        refresher.refresh()
+        load()
+    }
+
+    private suspend fun load() {
+        val state = store.state()
+        val own = ownDevice.current()
+        val others = store.devices().map { OtherDevice(it.id, it.name, format(it)) }
+        _uiState.update {
+            it.copy(
+                hasUsageAccess = checks.hasUsageAccess(),
+                isBatteryUnrestricted = checks.isBatteryUnrestricted(),
+                showAutostart = checks.isXiaomi(),
+                isAutostartOpened = state.autostartOpened,
+                hasAutomaticTime = checks.hasAutomaticTime(),
+                deviceName = own.name,
+                otherDevices = others,
+                syncStatus = state.syncStatus,
+                lastSyncAt = state.lastSyncAt?.let(::format).orEmpty(),
+            )
+        }
+    }
+
+    private fun format(device: Device): String = format(device.updatedAt)
+
+    private fun format(timestamp: Long): String =
+        DATE_TIME.format(Instant.ofEpochMilli(timestamp).atZone(dateTimeProvider.zoneId()))
+
+    private companion object {
+        val DATE_TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM HH:mm")
+    }
+
+    // --- Nested types stay at the bottom of the file ---
+
+    sealed class UiEvent {
+        data object Resumed : UiEvent()
+        data object DriveConnected : UiEvent()
+        data object AutostartOpened : UiEvent()
+        data class NameSaved(val name: String) : UiEvent()
+        data class RemoveClicked(val device: OtherDevice) : UiEvent()
+        data object RemoveCancelled : UiEvent()
+        data object RemoveConfirmed : UiEvent()
+        data object EventStateHandled : UiEvent()
+    }
+
+    sealed class UiEventState {
+        data object Idle : UiEventState()
+        data object RemoveFailed : UiEventState()
+    }
+
+    data class OtherDevice(val id: String, val name: String, val updatedAt: String)
+
+    data class UiState(
+        val hasUsageAccess: Boolean = false,
+        val isBatteryUnrestricted: Boolean = false,
+        val showAutostart: Boolean = false,
+        val isAutostartOpened: Boolean = false,
+        val hasAutomaticTime: Boolean = false,
+        val deviceName: String = "",
+        val otherDevices: List<OtherDevice> = emptyList(),
+        val syncStatus: SyncStatus = SyncStatus.NEVER,
+        val lastSyncAt: String = "",
+        val deviceToRemove: OtherDevice? = null,
+        val eventState: UiEventState = UiEventState.Idle,
+    ) {
+        val isDriveConnected: Boolean
+            get() = syncStatus != SyncStatus.NEVER && syncStatus != SyncStatus.NEEDS_SIGN_IN
+    }
+}

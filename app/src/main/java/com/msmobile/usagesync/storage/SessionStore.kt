@@ -1,0 +1,72 @@
+package com.msmobile.usagesync.storage
+
+import androidx.room.withTransaction
+import com.msmobile.usagesync.device.Device
+import com.msmobile.usagesync.totals.Interval
+import com.msmobile.usagesync.usage.Session
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class SessionStore @Inject constructor(private val database: AppDatabase) {
+    private val dao = database.storeDao()
+
+    suspend fun state(): AppState = dao.state() ?: AppState()
+
+    suspend fun updateState(transform: (AppState) -> AppState) = database.withTransaction {
+        dao.upsertState(transform(state()))
+    }
+
+    suspend fun sessions(deviceId: String, range: Interval): List<Session> =
+        dao.sessions(deviceId, range.start, range.end).map { it.toSession() }
+
+    suspend fun openSessions(deviceId: String): List<Session> = dao.openSessions(deviceId).map { it.toSession() }
+
+    suspend fun earliestStart(deviceId: String): Long? = dao.earliestStart(deviceId)
+
+    suspend fun insert(deviceId: String, sessions: List<Session>) =
+        dao.upsertSessions(sessions.map { it.toEntity(deviceId) })
+
+    /** Replaces the device's sessions starting at or after [from] and updates the state, all or nothing. */
+    suspend fun saveCollected(
+        deviceId: String,
+        from: Long,
+        sessions: List<Session>,
+        transform: (AppState) -> AppState,
+    ) = database.withTransaction {
+        dao.deleteSessionsStartingIn(deviceId, from, Long.MAX_VALUE)
+        insert(deviceId, sessions)
+        dao.upsertState(transform(state()))
+    }
+
+    suspend fun replaceRemoteDay(
+        deviceId: String,
+        day: Interval,
+        sessions: List<Session>,
+        fileName: String,
+        md5: String,
+    ) = database.withTransaction {
+        dao.deleteSessionsStartingIn(deviceId, day.start, day.end)
+        insert(deviceId, sessions)
+        dao.upsertRemoteFile(RemoteFileEntity(fileName, deviceId, md5))
+    }
+
+    suspend fun remoteChecksums(): Map<String, String> = dao.remoteFiles().associate { it.name to it.md5 }
+
+    suspend fun devices(): List<Device> = dao.devices().map { Device(it.id, it.name, it.kind, it.updatedAt) }
+
+    suspend fun saveDevice(device: Device, fileName: String, md5: String) = database.withTransaction {
+        dao.upsertDevice(DeviceEntity(device.id, device.name, device.kind, device.updatedAt))
+        dao.upsertRemoteFile(RemoteFileEntity(fileName, device.id, md5))
+    }
+
+    suspend fun deleteDevice(deviceId: String) = database.withTransaction {
+        dao.deleteSessionsStartingIn(deviceId, Long.MIN_VALUE, Long.MAX_VALUE)
+        dao.deleteRemoteFiles(deviceId)
+        dao.deleteDevice(deviceId)
+    }
+
+    private fun SessionEntity.toSession() = Session(app, startMs, endMs, open)
+
+    private fun Session.toEntity(deviceId: String) = SessionEntity(deviceId, app, start, end, open)
+}

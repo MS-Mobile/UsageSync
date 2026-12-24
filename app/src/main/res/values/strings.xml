@@ -1,0 +1,80 @@
+<resources>
+    <string name="app_name" translatable="false">UsageSync</string>
+
+    <string name="onboarding_welcome_title">Two screens.\nOne honest total.</string>
+    <string name="onboarding_welcome_text">See your phone and tablet time together. When you use both at once, it counts once.</string>
+    <string name="onboarding_start">Get started</string>
+    <string name="onboarding_usage_title">Let UsageSync read your screen time</string>
+    <string name="onboarding_usage_text">Android already keeps this record. UsageSync reads which app was open and when, never what you do inside it.</string>
+    <string name="onboarding_usage_hint">On the next screen, find UsageSync and turn it on</string>
+    <string name="onboarding_open_settings">Open settings</string>
+    <string name="onboarding_drive_title">Connect your devices with Google Drive</string>
+    <string name="onboarding_drive_text">Use the same Google account on both. UsageSync gets one private folder of its own and can\'t see your other files.</string>
+    <string name="onboarding_drive_connect">Connect Google Drive</string>
+    <string name="onboarding_not_now">Not now</string>
+    <string name="onboarding_background_title">Keep your total up to date</string>
+    <string name="onboarding_background_text">Android may stop UsageSync to save battery. This lets it wake up, sync and go back to sleep.</string>
+    <string name="onboarding_continue">Continue</string>
+    <string name="onboarding_widget_title">Put it on your home screen</string>
+    <string name="onboarding_widget_text">Your combined time at a glance. Then install UsageSync on your other device to complete the pair.</string>
+    <string name="onboarding_widget_add">Add widget</string>
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_illustration">A tablet and a phone overlapping</string>
+
+    <string name="background_title">Run in the background</string>
+    <string name="background_text">A few seconds every 15 minutes</string>
+    <string name="autostart_title">Autostart</string>
+    <string name="autostart_text">Xiaomi needs this one too</string>
+    <string name="turn_on">Turn on</string>
+    <string name="done">Done</string>
+    <string name="drive_failed">Couldn\'t connect to Google Drive. Check your connection and try again.</string>
+
+    <string name="home_today_all">Today, across your devices</string>
+    <string name="home_today_one">Today, on this device</string>
+    <string name="home_shared">You used both at once for %1$s. That time is counted once.</string>
+    <string name="home_shared_none">No time on both at once so far.</string>
+    <string name="home_both">Both at once</string>
+    <string name="home_updated">Updated %1$s</string>
+    <string name="home_no_data">No data today</string>
+    <string name="home_sync">Sync now</string>
+    <string name="home_syncing">Syncing…</string>
+    <string name="home_settings">Settings</string>
+    <string name="home_notice_usage">UsageSync needs usage access to count your time.</string>
+    <string name="home_notice_drive">Connect Google Drive to add your other device.</string>
+    <string name="home_notice_other">Now install UsageSync on your other device and use the same Google account.</string>
+    <string name="home_fix">Fix</string>
+    <string name="home_connect">Connect</string>
+
+    <string name="settings_back">Back</string>
+    <string name="settings_usage">Usage access</string>
+    <string name="settings_drive">Google Drive</string>
+    <string name="settings_time">Automatic date and time</string>
+    <string name="settings_time_text">A wrong clock distorts the time on both</string>
+    <string name="settings_widget">Home screen widget</string>
+    <string name="settings_add">Add</string>
+    <string name="settings_name">This device\'s name</string>
+    <string name="settings_save">Save</string>
+    <string name="settings_devices">Other devices</string>
+    <string name="settings_no_devices">None yet. Install UsageSync on your other device and use the same Google account.</string>
+    <string name="settings_remove">Remove</string>
+    <string name="settings_cancel">Cancel</string>
+    <string name="settings_remove_title">Remove %1$s?</string>
+    <string name="settings_remove_text">Its usage history is permanently deleted from Google Drive and this device. It comes back if that device syncs again.</string>
+    <string name="settings_failed">That didn\'t work. Check your connection and try again.</string>
+
+    <string name="status_never">Not connected</string>
+    <string name="status_ok">Synced %1$s</string>
+    <string name="status_sign_in">Sign in again</string>
+    <string name="status_full">Google Drive is full</string>
+    <string name="status_network">Couldn\'t reach Google Drive. It will retry.</string>
+    <string name="status_unreadable">A file from another device couldn\'t be read</string>
+    <string name="status_update">Update UsageSync on this device</string>
+
+    <string name="widget_description">Your screen time across devices</string>
+    <string name="widget_today">Today</string>
+    <string name="widget_refresh">Refresh</string>
+    <string name="widget_bar">%1$s on both at once</string>
+    <string name="widget_usage">Allow usage access</string>
+    <string name="widget_drive">Connect Google Drive</string>
+    <string name="widget_other">Set up your other device</string>
+</resources>
