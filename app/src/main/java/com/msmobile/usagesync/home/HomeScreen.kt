@@ -1,6 +1,7 @@
 package com.msmobile.usagesync.home
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -40,6 +41,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -64,6 +66,7 @@ import com.msmobile.usagesync.util.SystemSettings
 fun HomeScreen(
     onOpenSettings: () -> Unit,
     onOpenDevice: (String) -> Unit,
+    onOpenAllDevices: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -75,7 +78,15 @@ fun HomeScreen(
         viewModel.onEvent(UiEvent.Resumed)
         onPauseOrDispose { }
     }
-    HomeScreenContent(uiState, viewModel::onEvent, onOpenSettings, onOpenDevice, settings::usageAccess, connectDrive)
+    HomeScreenContent(
+        uiState = uiState,
+        onEvent = viewModel::onEvent,
+        onOpenSettings = onOpenSettings,
+        onOpenDevice = onOpenDevice,
+        onOpenAllDevices = onOpenAllDevices,
+        onOpenUsageAccess = settings::usageAccess,
+        onConnectDrive = connectDrive,
+    )
 }
 
 @Composable
@@ -84,6 +95,7 @@ private fun HomeScreenContent(
     onEvent: (UiEvent) -> Unit,
     onOpenSettings: () -> Unit,
     onOpenDevice: (String) -> Unit,
+    onOpenAllDevices: () -> Unit,
     onOpenUsageAccess: () -> Unit,
     onConnectDrive: () -> Unit,
 ) {
@@ -99,7 +111,7 @@ private fun HomeScreenContent(
                 uiState.today?.let { today ->
                     Total(today)
                     Notice(today.notice, onOpenUsageAccess, onConnectDrive)
-                    today.timeline?.let { Timeline(it) }
+                    today.timeline?.let { Timeline(it, onOpenAllDevices) }
                     Devices(today.devices, onOpenDevice)
                 }
             }
@@ -181,8 +193,12 @@ private fun NoticeCard(text: String, action: String?, onAction: () -> Unit) = Ca
 }
 
 @Composable
-private fun Timeline(timeline: TodayUiState.Timeline) = Card {
-    Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+private fun Timeline(timeline: TodayUiState.Timeline, onClick: () -> Unit) = Card {
+    val seeApps = stringResource(R.string.home_see_apps)
+    Column(
+        modifier = Modifier.clickable(onClickLabel = seeApps, role = Role.Button, onClick = onClick).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         timeline.lanes.forEach { LaneRow(it.name, it.accent.color, it.spans) }
         if (timeline.shared.isNotEmpty()) {
             LaneRow(stringResource(R.string.home_both), MaterialTheme.colorScheme.onSurface, timeline.shared)
@@ -267,5 +283,5 @@ private fun Card(content: @Composable () -> Unit) = Surface(
 @PreviewPhone
 @Composable
 internal fun HomeScreenPreview(@PreviewParameter(HomePreviewConfigProvider::class) config: HomePreviewConfig) {
-    UsageSyncTheme { HomeScreenContent(config.uiState, {}, {}, {}, {}, {}) }
+    UsageSyncTheme { HomeScreenContent(config.uiState, {}, {}, {}, {}, {}, {}) }
 }
