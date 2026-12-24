@@ -6,6 +6,20 @@ UsageSync reads each device's own usage record, syncs it through a private folde
 merges the times. When more than one is in use at once, that time counts once. Digital Wellbeing keeps doing
 timers and app limits; UsageSync only measures.
 
+## Screenshots
+
+| One total for all your devices | As many devices as you have |
+|:---:|:---:|
+| <img src="docs/screenshots/total.png" width="240" alt="One total for all your devices" /> | <img src="docs/screenshots/many-devices.png" width="240" alt="As many devices as you have" /> |
+
+| Time per app, all devices together | Time per app on each device |
+|:---:|:---:|
+| <img src="docs/screenshots/apps-all-devices.png" width="240" alt="Time per app, all devices together" /> | <img src="docs/screenshots/apps-one-device.png" width="240" alt="Time per app on each device" /> |
+
+| Syncs through your own Google Drive | Home screen widget |
+|:---:|:---:|
+| <img src="docs/screenshots/drive-sync.png" width="240" alt="Syncs through your own Google Drive" /> | <img src="docs/screenshots/widget.png" width="240" alt="Home screen widget" /> |
+
 ## Google Drive setup
 
 Without this, the app works on one device but cannot connect to Drive. Once per app:
@@ -61,6 +75,13 @@ See [`AGENTS.md`](AGENTS.md) for architecture and conventions.
 ./gradlew test                         # unit tests
 ./gradlew validateDebugScreenshotTest  # screenshot tests
 ./gradlew updateDebugScreenshotTest    # regenerate screenshot references
+```
+
+The gallery above comes from the screenshot-test references. After regenerating them, refresh it with
+`sh scripts/sync-readme-screenshots.sh`, or enable the pre-commit hook once per clone to do it automatically:
+
+```bash
+git config core.hooksPath .githooks
 ```
 
 Contribution flow, branching and releasing: [`.github/GUIDELINES.md`](.github/GUIDELINES.md).
