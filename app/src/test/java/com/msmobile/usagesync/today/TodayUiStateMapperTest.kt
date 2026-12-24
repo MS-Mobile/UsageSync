@@ -58,6 +58,8 @@ class TodayUiStateMapperTest {
         assertEquals(TodayUiState.Notice.USAGE_ACCESS, map(noAccess).notice)
         assertEquals(TodayUiState.Notice.CONNECT_DRIVE, map(base.copy(syncStatus = SyncStatus.NEEDS_SIGN_IN)).notice)
         assertEquals(TodayUiState.Notice.CONNECT_DRIVE, map(base.copy(syncStatus = SyncStatus.NEVER)).notice)
+        val firstSync = base.copy(syncStatus = SyncStatus.FIRST_SYNC, devices = base.devices.take(1))
+        assertEquals(TodayUiState.Notice.FIRST_SYNC, map(firstSync).notice)
         assertEquals(TodayUiState.Notice.OTHER_DEVICE, map(base.copy(devices = base.devices.take(1))).notice)
     }
 

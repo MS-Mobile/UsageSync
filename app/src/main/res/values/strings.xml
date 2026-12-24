@@ -41,6 +41,7 @@
     <string name="home_settings">Settings</string>
     <string name="home_notice_usage">Allow usage access to count your time.</string>
     <string name="home_notice_drive">Connect Google Drive to add your other devices.</string>
+    <string name="home_notice_first_sync">Drive connected. Looking for your other devices…</string>
     <string name="home_notice_other">Now install UsageSync on your other devices and use the same Google account.</string>
     <string name="home_fix">Fix</string>
     <string name="home_connect">Connect</string>
@@ -69,6 +70,7 @@
     <string name="settings_failed">That didn\'t work. Check your connection and try again.</string>
 
     <string name="status_never">Not connected</string>
+    <string name="status_first_sync">First sync in progress…</string>
     <string name="status_ok">Synced %1$s</string>
     <string name="status_sign_in">Sign in again</string>
     <string name="status_full">Google Drive is full</string>
@@ -83,5 +85,6 @@
     <string name="widget_refresh">Refresh</string>
     <string name="widget_usage">Allow usage access</string>
     <string name="widget_drive">Connect Google Drive</string>
+    <string name="widget_first_sync">First sync in progress…</string>
     <string name="widget_other">Set up your other devices</string>
 </resources>

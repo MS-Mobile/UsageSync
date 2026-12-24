@@ -157,6 +157,6 @@ class SettingsViewModel @Inject constructor(
         val eventState: UiEventState = UiEventState.Idle,
     ) {
         val isDriveConnected: Boolean
-            get() = syncStatus != SyncStatus.NEVER && syncStatus != SyncStatus.NEEDS_SIGN_IN
+            get() = syncStatus.isDriveConnected
     }
 }

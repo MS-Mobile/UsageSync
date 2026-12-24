@@ -153,5 +153,6 @@ private fun noticeText(notice: TodayUiState.Notice): Int? = when (notice) {
     TodayUiState.Notice.NONE -> null
     TodayUiState.Notice.USAGE_ACCESS -> R.string.widget_usage
     TodayUiState.Notice.CONNECT_DRIVE -> R.string.widget_drive
+    TodayUiState.Notice.FIRST_SYNC -> R.string.widget_first_sync
     TodayUiState.Notice.OTHER_DEVICE -> R.string.widget_other
 }

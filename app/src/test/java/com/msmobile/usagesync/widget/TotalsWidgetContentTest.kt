@@ -41,6 +41,9 @@ class TotalsWidgetContentTest {
     fun `Drive notice`() = checkNotice(TodayUiState.Notice.CONNECT_DRIVE, "Connect Google Drive")
 
     @Test
+    fun `first sync notice`() = checkNotice(TodayUiState.Notice.FIRST_SYNC, "First sync in progress…")
+
+    @Test
     fun `other device notice`() = checkNotice(TodayUiState.Notice.OTHER_DEVICE, "Set up your other device")
 
     private fun checkNotice(notice: TodayUiState.Notice, text: String) =

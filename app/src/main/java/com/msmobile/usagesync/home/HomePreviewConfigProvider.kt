@@ -59,6 +59,10 @@ internal class HomePreviewConfigProvider : PreviewParameterProvider<HomePreviewC
             ),
         ),
         HomePreviewConfig("Five devices", HomeViewModel.UiState(fiveDevices)),
+        HomePreviewConfig(
+            "First sync",
+            HomeViewModel.UiState(phoneOnly.copy(notice = TodayUiState.Notice.FIRST_SYNC), isSyncing = true),
+        ),
     )
 
     private fun extraDevice(id: String, name: String, accent: DeviceAccent) =

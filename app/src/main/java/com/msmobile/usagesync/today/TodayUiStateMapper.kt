@@ -24,7 +24,8 @@ class TodayUiStateMapper @Inject constructor() {
             timeline = timeline(summary, devices, accents, zone),
             notice = when {
                 !summary.hasUsageAccess -> TodayUiState.Notice.USAGE_ACCESS
-                summary.syncStatus in NOT_CONNECTED -> TodayUiState.Notice.CONNECT_DRIVE
+                !summary.syncStatus.isDriveConnected -> TodayUiState.Notice.CONNECT_DRIVE
+                summary.syncStatus == SyncStatus.FIRST_SYNC -> TodayUiState.Notice.FIRST_SYNC
                 summary.devices.size < 2 -> TodayUiState.Notice.OTHER_DEVICE
                 else -> TodayUiState.Notice.NONE
             },
@@ -101,7 +102,6 @@ class TodayUiStateMapper @Inject constructor() {
     private companion object {
         const val MINUTE = 60_000L
         const val STALE_AFTER = 60 * MINUTE
-        val NOT_CONNECTED = setOf(SyncStatus.NEVER, SyncStatus.NEEDS_SIGN_IN)
         val TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
         val DATE_TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM HH:mm")
     }

@@ -167,6 +167,7 @@ private fun Notice(notice: TodayUiState.Notice, onOpenUsageAccess: () -> Unit, o
             NoticeCard(stringResource(R.string.home_notice_usage), stringResource(R.string.home_fix), onOpenUsageAccess)
         TodayUiState.Notice.CONNECT_DRIVE ->
             NoticeCard(stringResource(R.string.home_notice_drive), stringResource(R.string.home_connect), onConnectDrive)
+        TodayUiState.Notice.FIRST_SYNC -> NoticeCard(stringResource(R.string.home_notice_first_sync), null) { }
         TodayUiState.Notice.OTHER_DEVICE -> NoticeCard(stringResource(R.string.home_notice_other), null) { }
     }
 }
