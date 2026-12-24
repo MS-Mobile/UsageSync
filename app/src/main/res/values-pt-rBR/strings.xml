@@ -62,6 +62,7 @@
     <string name="settings_no_devices">Nenhum ainda. Instale o UsageSync nos outros aparelhos e use a mesma conta Google.</string>
     <string name="settings_remove">Remover</string>
     <string name="settings_cancel">Cancelar</string>
+    <string name="settings_removing">Removendo…</string>
     <string name="settings_remove_title">Remover %1$s?</string>
     <string name="settings_remove_text">O histórico de uso dele será excluído para sempre do Google Drive e deste aparelho. Ele volta se aquele aparelho sincronizar de novo.</string>
     <string name="settings_failed">Não funcionou. Verifique sua conexão e tente de novo.</string>

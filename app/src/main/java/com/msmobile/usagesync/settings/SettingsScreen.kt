@@ -234,6 +234,7 @@ private fun OtherDevices(devices: List<OtherDevice>, onRemove: (OtherDevice) -> 
             isDone = false,
             action = stringResource(R.string.settings_remove),
             onAction = { onRemove(device) },
+            progress = if (device.isRemoving) stringResource(R.string.settings_removing) else null,
         )
     }
 }

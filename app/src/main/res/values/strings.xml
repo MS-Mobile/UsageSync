@@ -65,6 +65,7 @@
     <string name="settings_no_devices">None yet. Install UsageSync on your other devices and use the same Google account.</string>
     <string name="settings_remove">Remove</string>
     <string name="settings_cancel">Cancel</string>
+    <string name="settings_removing">Removing…</string>
     <string name="settings_remove_title">Remove %1$s?</string>
     <string name="settings_remove_text">Its usage history is permanently deleted from Google Drive and this device. It comes back if that device syncs again.</string>
     <string name="settings_failed">That didn\'t work. Check your connection and try again.</string>

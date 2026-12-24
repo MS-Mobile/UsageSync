@@ -16,6 +16,7 @@ import com.msmobile.usagesync.sync.SyncStatus
 import com.msmobile.usagesync.util.DateTimeProvider
 import com.msmobile.usagesync.util.MainDispatcherRule
 import com.msmobile.usagesync.util.MockReferenceHolder
+import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -68,6 +69,20 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun `a device shows progress until its removal ends`() {
+        val deletion = CompletableDeferred<Unit>()
+        val viewModel = createViewModel(deletion = deletion)
+        viewModel.onEvent(UiEvent.Resumed)
+        viewModel.onEvent(UiEvent.RemoveClicked(tablet))
+        viewModel.onEvent(UiEvent.RemoveConfirmed)
+        assertTrue(viewModel.uiState.value.otherDevices.single().isRemoving)
+        viewModel.onEvent(UiEvent.Resumed)
+        assertTrue(viewModel.uiState.value.otherDevices.single().isRemoving)
+        deletion.completeExceptionally(IOException())
+        assertFalse(viewModel.uiState.value.otherDevices.single().isRemoving)
+    }
+
+    @Test
     fun `failed removal is reported`() {
         val viewModel = createViewModel(removalFails = true)
         viewModel.onEvent(UiEvent.RemoveClicked(tablet))
@@ -88,6 +103,7 @@ class SettingsViewModelTest {
         hasUsageAccess: Boolean = false,
         status: SyncStatus = SyncStatus.NEVER,
         removalFails: Boolean = false,
+        deletion: CompletableDeferred<Unit> = CompletableDeferred(Unit),
         engineRef: MockReferenceHolder<SyncEngine>? = null,
         widgetRef: MockReferenceHolder<WidgetUpdater>? = null,
     ): SettingsViewModel {
@@ -100,7 +116,10 @@ class SettingsViewModelTest {
             onBlocking { current() } doReturn Device("aa", "Phone", DeviceKind.PHONE, 1)
         }
         val engine = mock<SyncEngine> {
-            onBlocking { removeDevice(any()) } doSuspendableAnswer { if (removalFails) throw IOException() }
+            onBlocking { removeDevice(any()) } doSuspendableAnswer {
+                deletion.await()
+                if (removalFails) throw IOException()
+            }
         }
         engineRef?.value = engine
         val refresher = mock<Refresher> { onBlocking { refresh() } doReturn status }

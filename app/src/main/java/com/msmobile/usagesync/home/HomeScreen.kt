@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -22,13 +21,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -54,7 +56,7 @@ import com.msmobile.usagesync.today.TodayUiState
 import com.msmobile.usagesync.ui.theme.PreviewPhone
 import com.msmobile.usagesync.ui.theme.UsageSyncTheme
 import com.msmobile.usagesync.ui.theme.color
-import com.msmobile.usagesync.ui.views.PrimaryButton
+import com.msmobile.usagesync.ui.views.ProgressLabel
 import com.msmobile.usagesync.ui.views.SmallButton
 import com.msmobile.usagesync.util.SystemSettings
 
@@ -85,50 +87,44 @@ private fun HomeScreenContent(
     onOpenUsageAccess: () -> Unit,
     onConnectDrive: () -> Unit,
 ) {
-    Scaffold { padding ->
-        BoxWithConstraints(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
+    Scaffold(topBar = { TopBar(uiState.isSyncing, { onEvent(UiEvent.SyncClicked) }, onOpenSettings) }) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
             Column(
                 modifier = Modifier
                     .verticalScroll(rememberScrollState())
-                    .heightIn(min = maxHeight)
                     .widthIn(max = 600.dp)
                     .padding(horizontal = 24.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    TopRow(onOpenSettings)
-                    uiState.today?.let { today ->
-                        Total(today)
-                        Notice(today.notice, onOpenUsageAccess, onConnectDrive)
-                        today.timeline?.let { Timeline(it) }
-                        Devices(today.devices, onOpenDevice)
-                    }
+                uiState.today?.let { today ->
+                    Total(today)
+                    Notice(today.notice, onOpenUsageAccess, onConnectDrive)
+                    today.timeline?.let { Timeline(it) }
+                    Devices(today.devices, onOpenDevice)
                 }
-                PrimaryButton(
-                    text = stringResource(if (uiState.isSyncing) R.string.home_syncing else R.string.home_sync),
-                    onClick = { onEvent(UiEvent.SyncClicked) },
-                    enabled = !uiState.isSyncing,
-                    modifier = Modifier.padding(top = 24.dp),
-                )
             }
         }
     }
 }
 
+/** Stays in place while the content scrolls, so a running sync is always visible. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TopRow(onOpenSettings: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            stringResource(R.string.app_name),
-            fontSize = 20.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.weight(1f),
-        )
+private fun TopBar(isSyncing: Boolean, onSync: () -> Unit, onOpenSettings: () -> Unit) = TopAppBar(
+    title = { Text(stringResource(R.string.app_name), fontSize = 20.sp, fontWeight = FontWeight.Bold) },
+    actions = {
+        if (isSyncing) {
+            ProgressLabel(stringResource(R.string.home_syncing), Modifier.padding(horizontal = 12.dp))
+        } else {
+            IconButton(onClick = onSync) {
+                Icon(Icons.Rounded.Sync, contentDescription = stringResource(R.string.home_sync))
+            }
+        }
         IconButton(onClick = onOpenSettings) {
             Icon(Icons.Rounded.Tune, contentDescription = stringResource(R.string.home_settings))
         }
-    }
-}
+    },
+)
 
 @Composable
 private fun Total(today: TodayUiState) {

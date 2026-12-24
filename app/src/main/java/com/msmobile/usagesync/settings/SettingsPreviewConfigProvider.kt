@@ -19,6 +19,10 @@ internal class SettingsPreviewConfigProvider : PreviewParameterProvider<Settings
         SettingsPreviewConfig("Nothing set up", base),
         SettingsPreviewConfig("Ready", ready),
         SettingsPreviewConfig("Drive full", ready.copy(syncStatus = SyncStatus.DRIVE_FULL)),
+        SettingsPreviewConfig(
+            "Removing a device",
+            ready.copy(otherDevices = ready.otherDevices.map { it.copy(isRemoving = true) }),
+        ),
     )
 
     override fun getDisplayName(index: Int): String = values.elementAt(index).configName
