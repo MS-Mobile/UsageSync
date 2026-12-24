@@ -7,15 +7,15 @@ data class TodayUiState(
     val shared: String?,
     /** This device first, then the others from most to least used today. */
     val devices: List<DeviceRow>,
-    /** Share of the combined time spent on more than one device at once, from 0 to 1. */
-    val sharedShare: Float,
+    /** The most used apps in order, then everything else as one entry. Empty when nothing was used. */
+    val topApps: List<AppShare>,
     val timeline: Timeline?,
     val notice: Notice,
 ) {
-    /**
-     * [total] is null when the device has sent nothing today.
-     * [ownShare] is the part of the combined time spent on this device alone, from 0 to 1.
-     */
+    /** [name] and [rank] are null for all other apps together. The shares add up to 1. */
+    data class AppShare(val name: String?, val rank: Int?, val time: String, val share: Float)
+
+    /** [total] is null when the device has sent nothing today. */
     data class DeviceRow(
         val id: String,
         val name: String,
@@ -23,7 +23,6 @@ data class TodayUiState(
         val total: String?,
         val updatedAt: String,
         val isStale: Boolean,
-        val ownShare: Float,
     )
 
     data class Timeline(

@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -48,11 +48,12 @@ import com.msmobile.usagesync.apps.DeviceAppsViewModel.UiState
 import com.msmobile.usagesync.today.TodayUiState
 import com.msmobile.usagesync.ui.theme.PreviewPhone
 import com.msmobile.usagesync.ui.theme.UsageSyncTheme
+import com.msmobile.usagesync.ui.theme.appColor
 import com.msmobile.usagesync.ui.theme.color
 
 @Composable
 fun DeviceAppsScreen(
-    deviceId: String,
+    deviceId: String?,
     onNavigateUp: () -> Unit,
     viewModel: DeviceAppsViewModel =
         hiltViewModel<DeviceAppsViewModel, DeviceAppsViewModel.Factory> { it.create(deviceId) },
@@ -67,7 +68,10 @@ private fun DeviceAppsScreenContent(uiState: UiState, onNavigateUp: () -> Unit) 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(uiState.device?.name.orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                title = {
+                    val allDevices = uiState.combined?.let { stringResource(R.string.apps_all_devices) }
+                    Text(allDevices ?: uiState.device?.name.orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                },
                 navigationIcon = {
                     IconButton(onClick = onNavigateUp) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.settings_back))
@@ -78,37 +82,42 @@ private fun DeviceAppsScreenContent(uiState: UiState, onNavigateUp: () -> Unit) 
     ) { padding ->
         val device = uiState.device
         val apps = uiState.apps
-        if (device == null || apps == null) return@Scaffold
+        val total = uiState.combined ?: device?.total
+        if (apps == null) return@Scaffold
         Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
             LazyColumn(
                 modifier = Modifier.widthIn(max = 600.dp).fillMaxSize(),
                 contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
-                item { Total(device) }
-                if (apps.isEmpty() && device.total != null) {
+                item { Total(total, device) }
+                if (apps.isEmpty() && total != null) {
                     item { Text(stringResource(R.string.apps_empty), color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
-                items(apps, key = { it.app }) { AppLine(it, device.accent.color) }
+                itemsIndexed(apps, key = { _, row -> row.app }) { rank, row ->
+                    AppLine(row, device?.accent?.color ?: appColor(rank))
+                }
             }
         }
     }
 }
 
 @Composable
-private fun Total(device: TodayUiState.DeviceRow) = Column(Modifier.padding(bottom = 12.dp)) {
+private fun Total(total: String?, device: TodayUiState.DeviceRow?) = Column(Modifier.padding(bottom = 12.dp)) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Text(stringResource(R.string.widget_today), fontSize = 17.sp, color = muted)
     Text(
-        device.total ?: stringResource(R.string.home_no_data),
-        fontSize = if (device.total == null) 32.sp else 56.sp,
+        total ?: stringResource(R.string.home_no_data),
+        fontSize = if (total == null) 32.sp else 56.sp,
         lineHeight = 64.sp,
         fontWeight = FontWeight.Bold,
     )
-    Text(
-        stringResource(R.string.home_updated, device.updatedAt),
-        color = if (device.isStale) MaterialTheme.colorScheme.error else muted,
-    )
+    device?.let {
+        Text(
+            stringResource(R.string.home_updated, it.updatedAt),
+            color = if (it.isStale) MaterialTheme.colorScheme.error else muted,
+        )
+    }
 }
 
 @Composable

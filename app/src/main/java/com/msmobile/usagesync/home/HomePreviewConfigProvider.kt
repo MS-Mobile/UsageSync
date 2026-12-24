@@ -62,7 +62,7 @@ internal class HomePreviewConfigProvider : PreviewParameterProvider<HomePreviewC
     )
 
     private fun extraDevice(id: String, name: String, accent: DeviceAccent) =
-        TodayUiState.DeviceRow(id, name, accent, "24m", "14:05", isStale = false, ownShare = 0f)
+        TodayUiState.DeviceRow(id, name, accent, "24m", "14:05", isStale = false)
 
     override fun getDisplayName(index: Int): String = values.elementAt(index).configName
 }

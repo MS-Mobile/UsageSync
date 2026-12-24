@@ -43,12 +43,19 @@ class DeviceAppsViewModelTest {
         assertEquals(emptyList<Any>(), createViewModel("bb", emptyList()).uiState.value.apps)
     }
 
-    private fun createViewModel(deviceId: String, apps: List<AppUsage>): DeviceAppsViewModel {
+    @Test
+    fun `without a device it shows the combined time and apps from all of them`() {
+        val state = createViewModel(null, listOf(AppUsage("a", "YouTube", null, minute))).uiState.value
+        assertEquals("1h 40m", state.combined)
+        assertEquals(listOf("YouTube"), state.apps?.map { it.name })
+    }
+
+    private fun createViewModel(deviceId: String?, apps: List<AppUsage>): DeviceAppsViewModel {
         val totals = mock<TotalsRepository> {
             on { this.today } doReturn this@DeviceAppsViewModelTest.today
             onBlocking { reload() } doSuspendableAnswer { this@DeviceAppsViewModelTest.today.value = summary() }
         }
-        val usage = mock<AppUsageRepository> { onBlocking { today("bb") } doReturn apps }
+        val usage = mock<AppUsageRepository> { onBlocking { today(deviceId?.let(::listOf) ?: listOf("aa", "bb")) } doReturn apps }
         val time = mock<DateTimeProvider> { on { zoneId() } doReturn ZoneOffset.UTC }
         return DeviceAppsViewModel(deviceId, totals, usage, TodayUiStateMapper(), time)
     }

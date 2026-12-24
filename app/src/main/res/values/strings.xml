@@ -46,6 +46,7 @@
     <string name="home_connect">Connect</string>
     <string name="home_see_apps">See time per app</string>
 
+    <string name="apps_all_devices">All devices</string>
     <string name="apps_empty">No apps used yet today.</string>
 
     <string name="settings_back">Back</string>
@@ -75,9 +76,9 @@
 
     <string name="widget_description">Your screen time across devices</string>
     <string name="widget_today">Today</string>
+    <string name="widget_today_stale">Today · %1$s last sent %2$s</string>
+    <string name="widget_other_apps">Other apps</string>
     <string name="widget_refresh">Refresh</string>
-    <string name="widget_bar">%1$s on more than one at once</string>
-    <string name="widget_more">+%1$d more</string>
     <string name="widget_usage">Allow usage access</string>
     <string name="widget_drive">Connect Google Drive</string>
     <string name="widget_other">Set up your other devices</string>

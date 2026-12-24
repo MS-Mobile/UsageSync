@@ -10,9 +10,9 @@ import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.LocalSize
-import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.action.actionRunCallback
+import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.appWidgetBackground
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.background
@@ -35,30 +35,37 @@ import androidx.glance.unit.ColorProvider
 import com.msmobile.usagesync.MainActivity
 import com.msmobile.usagesync.R
 import com.msmobile.usagesync.today.TodayUiState
-import com.msmobile.usagesync.ui.theme.color
+import com.msmobile.usagesync.ui.theme.appColor
 
 @Composable
 internal fun TotalsWidgetContent(state: TodayUiState) {
     val size = LocalSize.current
     val isLarge = size.height >= TotalsWidget.LARGE.height && size.width >= TotalsWidget.LARGE.width
+    // A notice is something to fix, and Home is where the fix is.
+    val openApps = noticeText(state.notice) == null
     Column(
         modifier = GlanceModifier.fillMaxSize().appWidgetBackground()
             .background(WidgetColors.background)
             .cornerRadius(28.dp)
-            .clickable(actionStartActivity<MainActivity>())
+            .clickable(actionStartActivity(MainActivity.intent(LocalContext.current, openApps)))
             .padding(horizontal = if (isLarge) 20.dp else 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (isLarge) Large(state) else Total(state.combined, isLarge = false)
+        if (isLarge) Large(state) else Total(state, isLarge = false)
     }
 }
 
 @Composable
-private fun Total(combined: String, isLarge: Boolean) {
+private fun Total(state: TodayUiState, isLarge: Boolean) {
+    val stale = state.devices.firstOrNull { it.isStale }
     Column {
-        Label(string(R.string.widget_today))
+        if (isLarge && stale != null) {
+            Label(string(R.string.widget_today_stale, stale.name, stale.updatedAt), color = WidgetColors.alert)
+        } else {
+            Label(string(R.string.widget_today))
+        }
         Text(
-            text = combined,
+            text = state.combined,
             style = TextStyle(
                 color = WidgetColors.text,
                 fontSize = if (isLarge) 30.sp else 24.sp,
@@ -72,7 +79,7 @@ private fun Total(combined: String, isLarge: Boolean) {
 @Composable
 private fun Large(state: TodayUiState) {
     Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Box(modifier = GlanceModifier.defaultWeight()) { Total(state.combined, isLarge = true) }
+        Box(modifier = GlanceModifier.defaultWeight()) { Total(state, isLarge = true) }
         Box(
             modifier = GlanceModifier.size(48.dp).cornerRadius(24.dp).background(WidgetColors.button)
                 .clickable(actionRunCallback<RefreshAction>()),
@@ -87,55 +94,48 @@ private fun Large(state: TodayUiState) {
         }
     }
     Spacer(GlanceModifier.height(8.dp))
-    Bar(state)
+    if (state.topApps.isNotEmpty()) Bar(state.topApps)
     Spacer(GlanceModifier.height(8.dp))
     val notice = noticeText(state.notice)
     if (notice == null) {
-        Row(modifier = GlanceModifier.fillMaxWidth()) {
-            state.devices.take(MAX_DEVICES).forEach { Device(it, GlanceModifier.defaultWeight()) }
-            val hidden = state.devices.size - MAX_DEVICES
-            if (hidden > 0) Label(string(R.string.widget_more, hidden))
-        }
+        Legend(state.topApps)
     } else {
         Label(string(notice), color = WidgetColors.alert)
     }
 }
 
 @Composable
-private fun Bar(state: TodayUiState) {
-    val context = LocalContext.current
-    val density = context.resources.displayMetrics.density
+private fun Bar(apps: List<TodayUiState.AppShare>) {
+    val density = LocalContext.current.resources.displayMetrics.density
     val width = LocalSize.current.width - 40.dp
     Image(
-        provider = ImageProvider(
-            ShareBar.draw(context, state, (width.value * density).toInt(), (10 * density).toInt()),
-        ),
-        contentDescription = state.shared?.let { string(R.string.widget_bar, it) },
+        provider = ImageProvider(ShareBar.draw(apps, (width.value * density).toInt(), (10 * density).toInt())),
+        // The legend below says the same in words.
+        contentDescription = null,
         contentScale = ContentScale.FillBounds,
         modifier = GlanceModifier.fillMaxWidth().height(10.dp),
     )
 }
 
 @Composable
-private fun Device(device: TodayUiState.DeviceRow, modifier: GlanceModifier) {
-    Column(modifier = modifier) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(GlanceModifier.size(9.dp).cornerRadius(3.dp).background(device.accent.color)) {}
-            Spacer(GlanceModifier.width(6.dp))
-            Label(device.name)
+private fun Legend(apps: List<TodayUiState.AppShare>) {
+    apps.chunked(2).forEach { pair ->
+        Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            LegendItem(pair[0], GlanceModifier.defaultWeight())
+            Spacer(GlanceModifier.width(14.dp))
+            if (pair.size > 1) LegendItem(pair[1], GlanceModifier.defaultWeight()) else Spacer(GlanceModifier.defaultWeight())
         }
-        Text(
-            text = device.total ?: string(R.string.home_no_data),
-            style = TextStyle(
-                color = if (device.isStale) WidgetColors.alert else WidgetColors.text,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Medium,
-            ),
-            maxLines = 1,
-        )
-        if (LocalSize.current.height >= TotalsWidget.TALL_HEIGHT) {
-            Label(device.updatedAt, color = if (device.isStale) WidgetColors.alert else WidgetColors.muted)
-        }
+    }
+}
+
+@Composable
+private fun LegendItem(app: TodayUiState.AppShare, modifier: GlanceModifier) {
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+        Box(GlanceModifier.size(9.dp).cornerRadius(3.dp).background(appColor(app.rank))) {}
+        Spacer(GlanceModifier.width(6.dp))
+        Box(GlanceModifier.defaultWeight()) { Label(app.name ?: string(R.string.widget_other_apps)) }
+        Spacer(GlanceModifier.width(4.dp))
+        Label(app.time, color = WidgetColors.text)
     }
 }
 
@@ -145,9 +145,6 @@ private fun Label(text: String, color: ColorProvider = WidgetColors.muted) =
 
 @Composable
 private fun string(@StringRes id: Int, vararg arguments: Any): String = LocalContext.current.getString(id, *arguments)
-
-/** More would not fit side by side on a phone. */
-private const val MAX_DEVICES = 2
 
 @StringRes
 private fun noticeText(notice: TodayUiState.Notice): Int? = when (notice) {

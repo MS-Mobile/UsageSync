@@ -5,7 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.msmobile.usagesync.today.TodayUiState
 import com.msmobile.usagesync.today.TodayUiStateMapper
-import com.msmobile.usagesync.today.durationText
+import com.msmobile.usagesync.today.appTimeText
 import com.msmobile.usagesync.totals.TotalsRepository
 import com.msmobile.usagesync.util.DateTimeProvider
 import dagger.assisted.Assisted
@@ -20,7 +20,7 @@ import kotlinx.coroutines.launch
 
 @HiltViewModel(assistedFactory = DeviceAppsViewModel.Factory::class)
 class DeviceAppsViewModel @AssistedInject constructor(
-    @Assisted private val deviceId: String,
+    @Assisted private val deviceId: String?,
     private val totals: TotalsRepository,
     private val appUsage: AppUsageRepository,
     private val mapper: TodayUiStateMapper,
@@ -34,8 +34,12 @@ class DeviceAppsViewModel @AssistedInject constructor(
             // Android can restore this screen without Home having loaded the totals first.
             if (totals.today.value == null) totals.reload()
             totals.today.filterNotNull().collectLatest { summary ->
-                val device = mapper.map(summary, dateTimeProvider.zoneId()).devices.find { it.id == deviceId }
-                _uiState.value = UiState(device, rows(appUsage.today(deviceId)))
+                val today = mapper.map(summary, dateTimeProvider.zoneId())
+                _uiState.value = if (deviceId == null) {
+                    UiState(combined = today.combined, apps = rows(appUsage.today(today.devices.map { it.id })))
+                } else {
+                    UiState(today.devices.find { it.id == deviceId }, apps = rows(appUsage.today(listOf(deviceId))))
+                }
             }
         }
     }
@@ -47,7 +51,7 @@ class DeviceAppsViewModel @AssistedInject constructor(
                 app = it.app,
                 name = it.name,
                 icon = it.icon,
-                time = if (it.time < MINUTE) "<1m" else durationText(it.time),
+                time = appTimeText(it.time),
                 share = it.time.toFloat() / longest,
             )
         }
@@ -57,16 +61,16 @@ class DeviceAppsViewModel @AssistedInject constructor(
 
     @AssistedFactory
     interface Factory {
-        fun create(deviceId: String): DeviceAppsViewModel
+        fun create(deviceId: String?): DeviceAppsViewModel
     }
 
-    /** [apps] is null until loaded. */
-    data class UiState(val device: TodayUiState.DeviceRow? = null, val apps: List<AppRow>? = null)
+    /** Shows one [device], or all of them together when [combined] is set. [apps] is null until loaded. */
+    data class UiState(
+        val device: TodayUiState.DeviceRow? = null,
+        val combined: String? = null,
+        val apps: List<AppRow>? = null,
+    )
 
     /** [share] compares the app with the most used one, from 0 to 1. */
     data class AppRow(val app: String, val name: String, val icon: ImageBitmap?, val time: String, val share: Float)
-
-    private companion object {
-        const val MINUTE = 60_000L
-    }
 }

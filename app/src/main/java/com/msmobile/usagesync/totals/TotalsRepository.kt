@@ -1,5 +1,6 @@
 package com.msmobile.usagesync.totals
 
+import com.msmobile.usagesync.apps.AppUsageRepository
 import com.msmobile.usagesync.device.DeviceChecks
 import com.msmobile.usagesync.device.OwnDevice
 import com.msmobile.usagesync.storage.SessionStore
@@ -16,6 +17,7 @@ class TotalsRepository @Inject constructor(
     private val checks: DeviceChecks,
     private val merger: IntervalMerger,
     private val dateTimeProvider: DateTimeProvider,
+    private val appUsage: AppUsageRepository,
 ) {
     private val _today = MutableStateFlow<TodaySummary?>(null)
     val today: StateFlow<TodaySummary?> = _today
@@ -37,6 +39,11 @@ class TotalsRepository @Inject constructor(
             calculatedAt = now,
             hasUsageAccess = checks.hasUsageAccess(),
             syncStatus = store.state().syncStatus,
+            topApps = appUsage.top(devices.map { it.id }, TOP_APPS),
         )
+    }
+
+    private companion object {
+        const val TOP_APPS = 3
     }
 }

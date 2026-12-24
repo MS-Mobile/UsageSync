@@ -1,5 +1,6 @@
 package com.msmobile.usagesync.today
 
+import com.msmobile.usagesync.apps.TopApps
 import com.msmobile.usagesync.device.Device
 import com.msmobile.usagesync.device.DeviceKind
 import com.msmobile.usagesync.sync.SyncStatus
@@ -19,7 +20,7 @@ class TodayUiStateMapper @Inject constructor() {
             combined = durationText(summary.combined),
             shared = sharedLength.takeIf { it >= MINUTE }?.let(::durationText),
             devices = devices.map { deviceRow(it, summary, accents.getValue(it.device.id), zone) },
-            sharedShare = share(sharedLength, summary.combined),
+            topApps = topApps(summary.topApps),
             timeline = timeline(summary, devices, accents, zone),
             notice = when {
                 !summary.hasUsageAccess -> TodayUiState.Notice.USAGE_ACCESS
@@ -38,7 +39,6 @@ class TodayUiStateMapper @Inject constructor() {
     ): TodayUiState.DeviceRow {
         val updatedAt = item.device.updatedAt
         val hasDataToday = updatedAt >= summary.dayStart
-        val sharedOnDevice = item.usage.sumOf { own -> summary.shared.sumOf { own.clipTo(it)?.length ?: 0L } }
         return TodayUiState.DeviceRow(
             id = item.device.id,
             name = item.device.name,
@@ -50,8 +50,16 @@ class TodayUiStateMapper @Inject constructor() {
                 else -> DATE_TIME.at(updatedAt, zone)
             },
             isStale = !hasDataToday || summary.calculatedAt - updatedAt > STALE_AFTER,
-            ownShare = share(item.total - sharedOnDevice, summary.combined),
         )
+    }
+
+    private fun topApps(top: TopApps): List<TodayUiState.AppShare> {
+        val whole = top.apps.sumOf { it.time } + top.otherTime
+        val apps = top.apps.mapIndexed { rank, app ->
+            TodayUiState.AppShare(app.name, rank, appTimeText(app.time), share(app.time, whole))
+        }
+        val others = TodayUiState.AppShare(null, null, appTimeText(top.otherTime), share(top.otherTime, whole))
+        return if (top.otherTime > 0) apps + others else apps
     }
 
     private fun timeline(

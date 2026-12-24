@@ -16,31 +16,22 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)
 class TotalsWidgetContentTest {
-    private val tall = DpSize(320.dp, TotalsWidget.TALL_HEIGHT)
+    @Test
+    fun `large size shows the total, the top apps and the rest`() =
+        check(TotalsWidget.LARGE, previewTodayUiState, listOf("3h 42m", "Today", "YouTube", "1h 20m", "WhatsApp", "Other apps"))
 
     @Test
-    fun `large size shows the total and both devices`() =
-        check(tall, previewTodayUiState, listOf("3h 42m", "Phone", "2h 10m", "1h 52m", "14:10"), hidden = listOf("+1 more"))
-
-    @Test
-    fun `low height leaves out the update times`() =
-        check(TotalsWidget.LARGE, previewTodayUiState, listOf("2h 10m"), hidden = listOf("14:10"))
-
-    @Test
-    fun `more devices than fit are counted`() {
-        val devices = previewTodayUiState.devices
-        val four = devices + devices[1].copy(name = "Old phone") + devices[1].copy(name = "TV")
-        check(tall, previewTodayUiState.copy(devices = four), listOf("Phone", "Tablet", "+2 more"), hidden = listOf("Old phone", "TV"))
-    }
+    fun `an odd number of apps still fits the two columns`() =
+        check(TotalsWidget.LARGE, previewTodayUiState.copy(topApps = previewTodayUiState.topApps.take(1)), listOf("YouTube"))
 
     @Test
     fun `small size shows only the combined total`() =
-        check(DpSize(110.dp, 60.dp), previewTodayUiState, listOf("3h 42m"), hidden = listOf("2h 10m"))
+        check(DpSize(110.dp, 60.dp), previewTodayUiState, listOf("3h 42m"), hidden = listOf("YouTube"))
 
     @Test
-    fun `device without data today says so`() {
-        val devices = previewTodayUiState.devices.map { it.copy(total = null, isStale = true) }
-        check(TotalsWidget.LARGE, previewTodayUiState.copy(devices = devices.takeLast(1)), listOf("No data today"))
+    fun `a device that stopped sending is named`() {
+        val devices = previewTodayUiState.devices.map { it.copy(isStale = it.name == "Tablet") }
+        check(TotalsWidget.LARGE, previewTodayUiState.copy(devices = devices), listOf("Today · Tablet last sent 14:10"))
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.msmobile.usagesync.today
 
+import com.msmobile.usagesync.apps.TopApps
 import com.msmobile.usagesync.device.Device
 import com.msmobile.usagesync.device.DeviceKind
 import com.msmobile.usagesync.sync.SyncStatus
@@ -26,7 +27,6 @@ class TodayUiStateMapperTest {
         assertEquals("50m", state.devices[0].total)
         assertEquals("03:20", state.devices[0].updatedAt)
         assertEquals("03:05", state.devices[1].updatedAt)
-        assertEquals(1f, state.sharedShare + state.devices.sumOf { it.ownShare.toDouble() }.toFloat(), 0.001f)
         assertEquals(TodayUiState.Notice.NONE, state.notice)
     }
 
@@ -101,7 +101,18 @@ class TodayUiStateMapperTest {
         assertEquals("0m", state.combined)
         assertNull(state.shared)
         assertNull(state.timeline)
-        assertEquals(0f, state.sharedShare)
+        assertEquals(emptyList<TodayUiState.AppShare>(), state.topApps)
+    }
+
+    @Test
+    fun `top apps come first and the rest share one entry`() {
+        val top = TopApps(listOf(TopApps.AppTime("YouTube", 60 * minute), TopApps.AppTime("Chrome", 30 * minute)), 10 * minute)
+        val expected = listOf(
+            TodayUiState.AppShare("YouTube", 0, "1h 0m", 0.6f),
+            TodayUiState.AppShare("Chrome", 1, "30m", 0.3f),
+            TodayUiState.AppShare(null, null, "10m", 0.1f),
+        )
+        assertEquals(expected, map(summary(tabletUpdatedAt = now).copy(topApps = top)).topApps)
     }
 
     private fun map(summary: TodaySummary) = TodayUiStateMapper().map(summary, ZoneOffset.UTC)

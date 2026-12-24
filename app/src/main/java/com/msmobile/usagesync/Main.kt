@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -23,21 +24,28 @@ import com.msmobile.usagesync.ui.theme.UsageSyncTheme
 /**
  * Root composable: owns the back stack and maps every [AppDestination] to its screen.
  * ViewModels are scoped to their back-stack entry, so screens obtain them with `hiltViewModel()`.
+ * [openApps] asks for the list of apps on all devices, on top of Home.
  * To add a screen: add a key to [AppDestination] and an `entry<…>` below.
  */
 @Composable
-fun Main(viewModel: MainViewModel = hiltViewModel()) {
+fun Main(openApps: Boolean, onAppsOpened: () -> Unit, viewModel: MainViewModel = hiltViewModel()) {
     val start by viewModel.start.collectAsStateWithLifecycle()
     UsageSyncTheme {
         Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
-            start?.let { AppNavigation(it) }
+            start?.let { AppNavigation(it, openApps, onAppsOpened) }
         }
     }
 }
 
 @Composable
-private fun AppNavigation(start: AppDestination) {
+private fun AppNavigation(start: AppDestination, openApps: Boolean, onAppsOpened: () -> Unit) {
     val backStack = rememberNavBackStack(start)
+    LaunchedEffect(openApps) {
+        if (!openApps) return@LaunchedEffect
+        val allApps = AppDestination.DeviceApps(null)
+        if (AppDestination.Home in backStack && backStack.last() != allApps) backStack.add(allApps)
+        onAppsOpened()
+    }
     NavDisplay(
         backStack = backStack,
         onBack = { backStack.removeLastOrNull() },

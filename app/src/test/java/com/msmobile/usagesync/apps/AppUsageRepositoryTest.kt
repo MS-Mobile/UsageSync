@@ -43,7 +43,7 @@ class AppUsageRepositoryTest {
         )
         store.insert("aa", listOf(Session("camera", day.start, day.start + 500)))
 
-        assertEquals(listOf("youtube" to 50L, "chrome" to 10L), createRepository().today("bb").map { it.app to it.time })
+        assertEquals(listOf("youtube" to 50L, "chrome" to 10L), createRepository().today(listOf("bb")).map { it.app to it.time })
     }
 
     @Test
@@ -53,8 +53,17 @@ class AppUsageRepositoryTest {
         }
         store.replaceRemoteDay("bb", day, sessions, mapOf("installed" to "Theirs", "synced" to "Synced"), "file", "md5")
 
-        val names = createRepository(installed = "installed" to "Ours").today("bb").map { it.name }
+        val names = createRepository(installed = "installed" to "Ours").today(listOf("bb")).map { it.name }
         assertEquals(listOf("Ours", "Synced", "unknown"), names)
+    }
+
+    @Test
+    fun `top counts an app used on two devices at once only once`() = runBlocking {
+        store.insert("aa", listOf(Session("youtube", day.start, day.start + 60), Session("maps", day.start + 60, day.start + 70)))
+        store.insert("bb", listOf(Session("youtube", day.start + 40, day.start + 90), Session("camera", day.start + 65, day.start + 72)))
+
+        val expected = TopApps(listOf(TopApps.AppTime("youtube", 90)), otherTime = 12)
+        assertEquals(expected, createRepository().top(listOf("aa", "bb"), count = 1))
     }
 
     private fun createRepository(installed: Pair<String, String>? = null): AppUsageRepository {

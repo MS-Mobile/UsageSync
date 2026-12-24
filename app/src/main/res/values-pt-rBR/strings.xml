@@ -44,6 +44,7 @@
     <string name="home_connect">Conectar</string>
     <string name="home_see_apps">Ver tempo por app</string>
 
+    <string name="apps_all_devices">Todos os aparelhos</string>
     <string name="apps_empty">Nenhum app usado hoje ainda.</string>
 
     <string name="settings_back">Voltar</string>
@@ -73,9 +74,9 @@
 
     <string name="widget_description">Seu tempo de tela em todos os aparelhos</string>
     <string name="widget_today">Hoje</string>
+    <string name="widget_today_stale">Hoje · %1$s enviou %2$s</string>
+    <string name="widget_other_apps">Outros apps</string>
     <string name="widget_refresh">Atualizar</string>
-    <string name="widget_bar">%1$s em mais de um ao mesmo tempo</string>
-    <string name="widget_more">e mais %1$d</string>
     <string name="widget_usage">Permita o acesso ao uso</string>
     <string name="widget_drive">Conecte o Google Drive</string>
     <string name="widget_other">Configure os outros aparelhos</string>

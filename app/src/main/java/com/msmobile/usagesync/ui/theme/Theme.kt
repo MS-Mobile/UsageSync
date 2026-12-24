@@ -50,6 +50,11 @@ fun UsageSyncTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composa
     )
 }
 
+private val topAppColors = listOf(ThirdGreen, FourthViolet, FifthRose)
+
+/** Color of the app at [rank], starting at 0. Apps after the top ones, and null, share a neutral color. */
+fun appColor(rank: Int?): Color = rank?.let(topAppColors::getOrNull) ?: OtherGray
+
 val DeviceAccent.color: Color
     get() = when (this) {
         DeviceAccent.PHONE -> PhoneAmber

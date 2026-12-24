@@ -1,5 +1,6 @@
 package com.msmobile.usagesync.totals
 
+import com.msmobile.usagesync.apps.TopApps
 import com.msmobile.usagesync.device.Device
 import com.msmobile.usagesync.sync.SyncStatus
 
@@ -13,6 +14,7 @@ data class TodaySummary(
     val calculatedAt: Long,
     val hasUsageAccess: Boolean,
     val syncStatus: SyncStatus,
+    val topApps: TopApps = TopApps(),
 ) {
     data class DeviceTotal(val device: Device, val total: Long, val usage: List<Interval>)
 }

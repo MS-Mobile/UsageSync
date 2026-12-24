@@ -18,6 +18,7 @@ sealed interface AppDestination : NavKey {
     @Serializable
     data object Settings : AppDestination
 
+    /** Time per app on one device, or on all of them when [deviceId] is null. */
     @Serializable
-    data class DeviceApps(val deviceId: String) : AppDestination
+    data class DeviceApps(val deviceId: String?) : AppDestination
 }
