@@ -1,20 +1,20 @@
 <resources>
-    <string name="onboarding_welcome_title">Duas telas.\nUm total de verdade.</string>
-    <string name="onboarding_welcome_text">Veja o tempo do celular e do tablet juntos. Quando você usa os dois ao mesmo tempo, ele conta uma vez só.</string>
+    <string name="onboarding_welcome_title">Todas as suas telas.\nUm total de verdade.</string>
+    <string name="onboarding_welcome_text">Veja o tempo de todos os seus aparelhos juntos. Quando você usa mais de um ao mesmo tempo, ele conta uma vez só.</string>
     <string name="onboarding_start">Começar</string>
     <string name="onboarding_usage_title">Deixe o UsageSync ler seu tempo de tela</string>
     <string name="onboarding_usage_text">O Android já guarda esse registro. O UsageSync lê qual app estava aberto e quando, nunca o que você faz nele.</string>
     <string name="onboarding_usage_hint">Na próxima tela, encontre o UsageSync e ative</string>
     <string name="onboarding_open_settings">Abrir configurações</string>
     <string name="onboarding_drive_title">Conecte seus aparelhos pelo Google Drive</string>
-    <string name="onboarding_drive_text">Use a mesma conta Google nos dois. O UsageSync recebe uma pasta privada só dele e não vê seus outros arquivos.</string>
+    <string name="onboarding_drive_text">Use a mesma conta Google em todos os aparelhos. O UsageSync recebe uma pasta privada só dele e não vê seus outros arquivos.</string>
     <string name="onboarding_drive_connect">Conectar o Google Drive</string>
     <string name="onboarding_not_now">Agora não</string>
     <string name="onboarding_background_title">Mantenha seu total em dia</string>
     <string name="onboarding_background_text">O Android pode parar o UsageSync para economizar bateria. Isto permite que ele acorde, atualize e volte a dormir.</string>
     <string name="onboarding_continue">Continuar</string>
     <string name="onboarding_widget_title">Coloque na tela inicial</string>
-    <string name="onboarding_widget_text">Seu tempo total em um olhar. Depois, instale o UsageSync no outro aparelho para completar o par.</string>
+    <string name="onboarding_widget_text">Seu tempo total em um olhar. Depois, instale o UsageSync nos outros aparelhos para somar o tempo deles.</string>
     <string name="onboarding_widget_add">Adicionar widget</string>
     <string name="onboarding_skip">Pular</string>
     <string name="onboarding_illustration">Um tablet e um celular sobrepostos</string>
@@ -29,17 +29,17 @@
 
     <string name="home_today_all">Hoje, nos seus aparelhos</string>
     <string name="home_today_one">Hoje, neste aparelho</string>
-    <string name="home_shared">Você usou os dois ao mesmo tempo por %1$s. Esse tempo conta uma vez só.</string>
-    <string name="home_shared_none">Nenhum tempo nos dois ao mesmo tempo até agora.</string>
-    <string name="home_both">Os dois juntos</string>
+    <string name="home_shared">Você usou mais de um ao mesmo tempo por %1$s. Esse tempo conta uma vez só.</string>
+    <string name="home_shared_none">Nenhum tempo em mais de um ao mesmo tempo até agora.</string>
+    <string name="home_both">Ao mesmo tempo</string>
     <string name="home_updated">Atualizado %1$s</string>
     <string name="home_no_data">Sem dados hoje</string>
     <string name="home_sync">Sincronizar agora</string>
     <string name="home_syncing">Sincronizando…</string>
     <string name="home_settings">Configurações</string>
     <string name="home_notice_usage">Permita o acesso ao uso para contar seu tempo.</string>
-    <string name="home_notice_drive">Conecte o Google Drive para adicionar o outro aparelho.</string>
-    <string name="home_notice_other">Agora instale o UsageSync no outro aparelho e use a mesma conta Google.</string>
+    <string name="home_notice_drive">Conecte o Google Drive para adicionar os outros aparelhos.</string>
+    <string name="home_notice_other">Agora instale o UsageSync nos outros aparelhos e use a mesma conta Google.</string>
     <string name="home_fix">Corrigir</string>
     <string name="home_connect">Conectar</string>
 
@@ -47,13 +47,13 @@
     <string name="settings_usage">Acesso ao uso</string>
     <string name="settings_drive">Google Drive</string>
     <string name="settings_time">Data e hora automáticas</string>
-    <string name="settings_time_text">Um relógio errado distorce o tempo nos dois</string>
+    <string name="settings_time_text">Um relógio errado distorce o tempo total</string>
     <string name="settings_widget">Widget da tela inicial</string>
     <string name="settings_add">Adicionar</string>
     <string name="settings_name">Nome deste aparelho</string>
     <string name="settings_save">Salvar</string>
     <string name="settings_devices">Outros aparelhos</string>
-    <string name="settings_no_devices">Nenhum ainda. Instale o UsageSync no outro aparelho e use a mesma conta Google.</string>
+    <string name="settings_no_devices">Nenhum ainda. Instale o UsageSync nos outros aparelhos e use a mesma conta Google.</string>
     <string name="settings_remove">Remover</string>
     <string name="settings_cancel">Cancelar</string>
     <string name="settings_remove_title">Remover %1$s?</string>
@@ -65,14 +65,15 @@
     <string name="status_sign_in">Entre de novo</string>
     <string name="status_full">O Google Drive está cheio</string>
     <string name="status_network">Não foi possível acessar o Google Drive. Vamos tentar de novo.</string>
-    <string name="status_unreadable">Um arquivo do outro aparelho não pôde ser lido</string>
+    <string name="status_unreadable">Um arquivo de outro aparelho não pôde ser lido</string>
     <string name="status_update">Atualize o UsageSync neste aparelho</string>
 
     <string name="widget_description">Seu tempo de tela em todos os aparelhos</string>
     <string name="widget_today">Hoje</string>
     <string name="widget_refresh">Atualizar</string>
-    <string name="widget_bar">%1$s nos dois ao mesmo tempo</string>
+    <string name="widget_bar">%1$s em mais de um ao mesmo tempo</string>
+    <string name="widget_more">e mais %1$d</string>
     <string name="widget_usage">Permita o acesso ao uso</string>
     <string name="widget_drive">Conecte o Google Drive</string>
-    <string name="widget_other">Configure o outro aparelho</string>
+    <string name="widget_other">Configure os outros aparelhos</string>
 </resources>

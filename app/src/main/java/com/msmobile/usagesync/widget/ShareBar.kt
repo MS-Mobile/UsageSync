@@ -15,7 +15,7 @@ import com.msmobile.usagesync.ui.theme.MistDeep
 import com.msmobile.usagesync.ui.theme.NightDeep
 import com.msmobile.usagesync.ui.theme.color
 
-/** Draws how the combined time splits: first device alone, both, then the others. Glance has no weighted rows. */
+/** Draws how the combined time splits: this device alone, several at once, then the others. Glance has no weighted rows. */
 internal object ShareBar {
     fun draw(context: Context, state: TodayUiState, widthPx: Int, heightPx: Int): Bitmap {
         val nightMode = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK

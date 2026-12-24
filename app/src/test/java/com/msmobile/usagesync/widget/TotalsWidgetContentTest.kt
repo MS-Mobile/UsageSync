@@ -16,9 +16,22 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)
 class TotalsWidgetContentTest {
+    private val tall = DpSize(320.dp, TotalsWidget.TALL_HEIGHT)
+
     @Test
     fun `large size shows the total and both devices`() =
-        check(TotalsWidget.LARGE, previewTodayUiState, listOf("3h 42m", "Phone", "2h 10m", "1h 52m", "14:10"))
+        check(tall, previewTodayUiState, listOf("3h 42m", "Phone", "2h 10m", "1h 52m", "14:10"), hidden = listOf("+1 more"))
+
+    @Test
+    fun `low height leaves out the update times`() =
+        check(TotalsWidget.LARGE, previewTodayUiState, listOf("2h 10m"), hidden = listOf("14:10"))
+
+    @Test
+    fun `more devices than fit are counted`() {
+        val devices = previewTodayUiState.devices
+        val four = devices + devices[1].copy(name = "Old phone") + devices[1].copy(name = "TV")
+        check(tall, previewTodayUiState.copy(devices = four), listOf("Phone", "Tablet", "+2 more"), hidden = listOf("Old phone", "TV"))
+    }
 
     @Test
     fun `small size shows only the combined total`() =

@@ -15,6 +15,9 @@ val MistMuted = Color(0xFFA9BAC3)
 
 val PhoneAmber = Color(0xFFF2A33A)
 val TabletBlue = Color(0xFF3E7FC1)
+val ThirdGreen = Color(0xFF2B9B76)
+val FourthViolet = Color(0xFF8E63CE)
+val FifthRose = Color(0xFFD4537C)
 val OtherGray = Color(0xFF8A9BA5)
 
 val AlertLight = Color(0xFFB3401E)

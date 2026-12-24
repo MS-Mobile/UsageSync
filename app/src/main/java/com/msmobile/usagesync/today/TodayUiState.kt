@@ -3,11 +3,11 @@ package com.msmobile.usagesync.today
 /** Today's numbers, ready to draw in the app and the widget. */
 data class TodayUiState(
     val combined: String,
-    /** Time with two devices in use, or null when there was none. */
+    /** Time with more than one device in use, or null when there was none. */
     val shared: String?,
-    /** This device is always first. */
+    /** This device first, then the others from most to least used today. */
     val devices: List<DeviceRow>,
-    /** Share of the combined time spent on two devices at once, from 0 to 1. */
+    /** Share of the combined time spent on more than one device at once, from 0 to 1. */
     val sharedShare: Float,
     val timeline: Timeline?,
     val notice: Notice,

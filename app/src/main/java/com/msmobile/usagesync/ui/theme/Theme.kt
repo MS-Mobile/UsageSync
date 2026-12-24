@@ -40,7 +40,7 @@ private val DarkColorScheme = darkColorScheme(
     error = AlertDark,
 )
 
-/** Fixed colors on purpose: amber always means the phone and blue always means the tablet. */
+/** Fixed colors on purpose: amber always means a phone and blue always means a tablet. */
 @Composable
 fun UsageSyncTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
     MaterialTheme(
@@ -54,5 +54,8 @@ val DeviceAccent.color: Color
     get() = when (this) {
         DeviceAccent.PHONE -> PhoneAmber
         DeviceAccent.TABLET -> TabletBlue
+        DeviceAccent.THIRD -> ThirdGreen
+        DeviceAccent.FOURTH -> FourthViolet
+        DeviceAccent.FIFTH -> FifthRose
         DeviceAccent.OTHER -> OtherGray
     }

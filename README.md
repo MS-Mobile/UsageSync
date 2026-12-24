@@ -3,7 +3,7 @@
 One screen-time total across your Android devices.
 
 UsageSync reads each device's own usage record, syncs it through a private folder in your Google Drive, and
-merges the times. When two devices are in use at once, that time counts once. Digital Wellbeing keeps doing
+merges the times. When more than one is in use at once, that time counts once. Digital Wellbeing keeps doing
 timers and app limits; UsageSync only measures.
 
 ## Google Drive setup

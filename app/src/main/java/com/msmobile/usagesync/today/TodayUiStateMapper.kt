@@ -13,13 +13,14 @@ import javax.inject.Inject
 class TodayUiStateMapper @Inject constructor() {
     fun map(summary: TodaySummary, zone: ZoneId): TodayUiState {
         val accents = accents(summary.devices.map { it.device })
+        val devices = summary.devices.take(1) + summary.devices.drop(1).sortedByDescending { it.total }
         val sharedLength = summary.shared.sumOf { it.length }
         return TodayUiState(
             combined = duration(summary.combined),
             shared = sharedLength.takeIf { it >= MINUTE }?.let(::duration),
-            devices = summary.devices.map { deviceRow(it, summary, accents.getValue(it.device.id), zone) },
+            devices = devices.map { deviceRow(it, summary, accents.getValue(it.device.id), zone) },
             sharedShare = share(sharedLength, summary.combined),
-            timeline = timeline(summary, accents, zone),
+            timeline = timeline(summary, devices, accents, zone),
             notice = when {
                 !summary.hasUsageAccess -> TodayUiState.Notice.USAGE_ACCESS
                 summary.syncStatus in NOT_CONNECTED -> TodayUiState.Notice.CONNECT_DRIVE
@@ -55,6 +56,7 @@ class TodayUiStateMapper @Inject constructor() {
 
     private fun timeline(
         summary: TodaySummary,
+        devices: List<TodaySummary.DeviceTotal>,
         accents: Map<String, DeviceAccent>,
         zone: ZoneId,
     ): TodayUiState.Timeline? {
@@ -66,22 +68,21 @@ class TodayUiStateMapper @Inject constructor() {
         return TodayUiState.Timeline(
             startLabel = TIME.at(range.start, zone),
             endLabel = TIME.at(range.end, zone),
-            lanes = summary.devices.map {
+            lanes = devices.map {
                 TodayUiState.Lane(it.device.name, accents.getValue(it.device.id), spans(it.usage))
             },
             shared = spans(summary.shared),
         )
     }
 
-    /** Each device gets its kind's color, unless another device already has it. */
+    /** The first phone and the first tablet get their own colors; every other device gets the next free one. */
     private fun accents(devices: List<Device>): Map<String, DeviceAccent> {
-        val accents = mutableMapOf<String, DeviceAccent>()
-        devices.forEach { device ->
+        val spare = ArrayDeque(listOf(DeviceAccent.THIRD, DeviceAccent.FOURTH, DeviceAccent.FIFTH))
+        val used = mutableSetOf<DeviceAccent>()
+        return devices.associate { device ->
             val preferred = if (device.kind == DeviceKind.PHONE) DeviceAccent.PHONE else DeviceAccent.TABLET
-            val free = listOf(preferred, DeviceAccent.PHONE, DeviceAccent.TABLET).firstOrNull { it !in accents.values }
-            accents[device.id] = free ?: DeviceAccent.OTHER
+            device.id to if (used.add(preferred)) preferred else spare.removeFirstOrNull() ?: DeviceAccent.OTHER
         }
-        return accents
     }
 
     private fun share(part: Long, whole: Long): Float = if (whole <= 0) 0f else part.toFloat() / whole

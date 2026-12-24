@@ -66,8 +66,25 @@ class TodayUiStateMapperTest {
         val base = summary(tabletUpdatedAt = now)
         val phones = base.devices.map { it.copy(device = it.device.copy(kind = DeviceKind.PHONE)) }
         assertEquals(
-            listOf(DeviceAccent.PHONE, DeviceAccent.TABLET),
+            listOf(DeviceAccent.PHONE, DeviceAccent.THIRD),
             map(base.copy(devices = phones)).devices.map { it.accent },
+        )
+    }
+
+    @Test
+    fun `other devices are ordered by use and keep their own colors`() {
+        val base = summary(tabletUpdatedAt = now)
+        val extra = (1..5).map {
+            TodaySummary.DeviceTotal(Device("c$it", "Phone $it", DeviceKind.PHONE, now), it * minute, emptyList())
+        }
+        val state = map(base.copy(devices = base.devices + extra))
+        assertEquals(listOf("aa", "bb", "c5", "c4", "c3", "c2", "c1"), state.devices.map { it.id })
+        assertEquals(state.devices.map { it.accent }, requireNotNull(state.timeline).lanes.map { it.accent })
+        val accents = state.devices.associate { it.id to it.accent }
+        assertEquals(DeviceAccent.TABLET, accents["bb"])
+        assertEquals(
+            listOf(DeviceAccent.THIRD, DeviceAccent.FOURTH, DeviceAccent.FIFTH, DeviceAccent.OTHER, DeviceAccent.OTHER),
+            (1..5).map { accents["c$it"] },
         )
     }
 

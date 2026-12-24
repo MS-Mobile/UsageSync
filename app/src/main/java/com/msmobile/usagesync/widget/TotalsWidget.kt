@@ -27,6 +27,9 @@ class TotalsWidget : GlanceAppWidget() {
 
     companion object {
         /** From this size up there is room for the bar and the devices. */
-        val LARGE = DpSize(200.dp, 130.dp)
+        val LARGE = DpSize(200.dp, 140.dp)
+
+        /** From this height up there is also room for when each device last updated. */
+        val TALL_HEIGHT = 160.dp
     }
 }

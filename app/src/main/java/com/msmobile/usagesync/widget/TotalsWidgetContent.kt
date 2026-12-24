@@ -61,7 +61,7 @@ private fun Total(combined: String, isLarge: Boolean) {
             text = combined,
             style = TextStyle(
                 color = WidgetColors.text,
-                fontSize = if (isLarge) 34.sp else 24.sp,
+                fontSize = if (isLarge) 30.sp else 24.sp,
                 fontWeight = FontWeight.Bold,
             ),
             maxLines = 1,
@@ -86,13 +86,15 @@ private fun Large(state: TodayUiState) {
             )
         }
     }
-    Spacer(GlanceModifier.height(10.dp))
+    Spacer(GlanceModifier.height(8.dp))
     Bar(state)
-    Spacer(GlanceModifier.height(10.dp))
+    Spacer(GlanceModifier.height(8.dp))
     val notice = noticeText(state.notice)
     if (notice == null) {
         Row(modifier = GlanceModifier.fillMaxWidth()) {
-            state.devices.take(2).forEach { Device(it, GlanceModifier.defaultWeight()) }
+            state.devices.take(MAX_DEVICES).forEach { Device(it, GlanceModifier.defaultWeight()) }
+            val hidden = state.devices.size - MAX_DEVICES
+            if (hidden > 0) Label(string(R.string.widget_more, hidden))
         }
     } else {
         Label(string(notice), color = WidgetColors.alert)
@@ -124,10 +126,16 @@ private fun Device(device: TodayUiState.DeviceRow, modifier: GlanceModifier) {
         }
         Text(
             text = device.total ?: string(R.string.home_no_data),
-            style = TextStyle(color = WidgetColors.text, fontSize = 16.sp, fontWeight = FontWeight.Medium),
+            style = TextStyle(
+                color = if (device.isStale) WidgetColors.alert else WidgetColors.text,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Medium,
+            ),
             maxLines = 1,
         )
-        Label(device.updatedAt, color = if (device.isStale) WidgetColors.alert else WidgetColors.muted)
+        if (LocalSize.current.height >= TotalsWidget.TALL_HEIGHT) {
+            Label(device.updatedAt, color = if (device.isStale) WidgetColors.alert else WidgetColors.muted)
+        }
     }
 }
 
@@ -137,6 +145,9 @@ private fun Label(text: String, color: ColorProvider = WidgetColors.muted) =
 
 @Composable
 private fun string(@StringRes id: Int, vararg arguments: Any): String = LocalContext.current.getString(id, *arguments)
+
+/** More would not fit side by side on a phone. */
+private const val MAX_DEVICES = 2
 
 @StringRes
 private fun noticeText(notice: TodayUiState.Notice): Int? = when (notice) {
