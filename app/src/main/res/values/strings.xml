@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Twofold</string>
+    <string name="home_title">Today is %1$s</string>
+    <string name="home_loading">Loading…</string>
+</resources>
