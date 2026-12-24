@@ -10,6 +10,7 @@ import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.LocalSize
+import androidx.glance.action.Action
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.action.actionStartActivity
@@ -38,20 +39,20 @@ import com.msmobile.usagesync.today.TodayUiState
 import com.msmobile.usagesync.ui.theme.appColor
 
 @Composable
-internal fun TotalsWidgetContent(state: TodayUiState) {
+internal fun TotalsWidgetContent(state: TodayUiState, opacity: Int = 100) {
     val size = LocalSize.current
     val isLarge = size.height >= TotalsWidget.LARGE.height && size.width >= TotalsWidget.LARGE.width
     // A notice is something to fix, and Home is where the fix is.
-    val openApps = noticeText(state.notice) == null
+    val open = actionStartActivity(MainActivity.intent(LocalContext.current, openApps = noticeText(state.notice) == null))
     Column(
         modifier = GlanceModifier.fillMaxSize().appWidgetBackground()
-            .background(WidgetColors.background)
+            .background(WidgetColors.background(opacity))
             .cornerRadius(28.dp)
-            .clickable(actionStartActivity(MainActivity.intent(LocalContext.current, openApps)))
+            .clickable(open)
             .padding(horizontal = if (isLarge) 20.dp else 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (isLarge) Large(state) else Total(state, isLarge = false)
+        if (isLarge) Large(state, open) else Total(state, isLarge = false)
     }
 }
 
@@ -76,10 +77,11 @@ private fun Total(state: TodayUiState, isLarge: Boolean) {
     }
 }
 
+/** Each area takes [open] itself: Xiaomi's launcher otherwise runs the refresh button's action when they are tapped. */
 @Composable
-private fun Large(state: TodayUiState) {
+private fun Large(state: TodayUiState, open: Action) {
     Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Box(modifier = GlanceModifier.defaultWeight()) { Total(state, isLarge = true) }
+        Box(modifier = GlanceModifier.defaultWeight().clickable(open)) { Total(state, isLarge = true) }
         Box(
             modifier = GlanceModifier.size(48.dp).cornerRadius(24.dp).background(WidgetColors.button)
                 .clickable(actionRunCallback<RefreshAction>()),
@@ -98,7 +100,7 @@ private fun Large(state: TodayUiState) {
     Spacer(GlanceModifier.height(8.dp))
     val notice = noticeText(state.notice)
     if (notice == null) {
-        Legend(state.topApps)
+        Legend(state.topApps, open)
     } else {
         Label(string(notice), color = WidgetColors.alert)
     }
@@ -118,9 +120,9 @@ private fun Bar(apps: List<TodayUiState.AppShare>) {
 }
 
 @Composable
-private fun Legend(apps: List<TodayUiState.AppShare>) {
+private fun Legend(apps: List<TodayUiState.AppShare>, open: Action) {
     apps.chunked(2).forEach { pair ->
-        Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(modifier = GlanceModifier.fillMaxWidth().clickable(open), verticalAlignment = Alignment.CenterVertically) {
             LegendItem(pair[0], GlanceModifier.defaultWeight())
             Spacer(GlanceModifier.width(14.dp))
             if (pair.size > 1) LegendItem(pair[1], GlanceModifier.defaultWeight()) else Spacer(GlanceModifier.defaultWeight())

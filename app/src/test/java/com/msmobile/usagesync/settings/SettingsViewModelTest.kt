@@ -5,6 +5,7 @@ import com.msmobile.usagesync.device.DeviceChecks
 import com.msmobile.usagesync.device.DeviceKind
 import com.msmobile.usagesync.device.OwnDevice
 import com.msmobile.usagesync.refresh.Refresher
+import com.msmobile.usagesync.refresh.WidgetUpdater
 import com.msmobile.usagesync.settings.SettingsViewModel.OtherDevice
 import com.msmobile.usagesync.settings.SettingsViewModel.UiEvent
 import com.msmobile.usagesync.settings.SettingsViewModel.UiEventState
@@ -74,11 +75,21 @@ class SettingsViewModelTest {
         assertEquals(UiEventState.RemoveFailed, viewModel.uiState.value.eventState)
     }
 
+    @Test
+    fun `changing the opacity redraws the widget`() {
+        val widgetRef = MockReferenceHolder<WidgetUpdater>()
+        val viewModel = createViewModel(widgetRef = widgetRef)
+        viewModel.onEvent(UiEvent.WidgetOpacityChanged(40))
+        assertEquals(40, viewModel.uiState.value.widgetOpacity)
+        verifyBlocking(requireNotNull(widgetRef.value)) { update() }
+    }
+
     private fun createViewModel(
         hasUsageAccess: Boolean = false,
         status: SyncStatus = SyncStatus.NEVER,
         removalFails: Boolean = false,
         engineRef: MockReferenceHolder<SyncEngine>? = null,
+        widgetRef: MockReferenceHolder<WidgetUpdater>? = null,
     ): SettingsViewModel {
         val checks = mock<DeviceChecks> { on { hasUsageAccess() } doReturn hasUsageAccess }
         val store = mock<SessionStore> {
@@ -93,7 +104,9 @@ class SettingsViewModelTest {
         }
         engineRef?.value = engine
         val refresher = mock<Refresher> { onBlocking { refresh() } doReturn status }
+        val widget = mock<WidgetUpdater>()
+        widgetRef?.value = widget
         val time = mock<DateTimeProvider> { on { zoneId() } doReturn ZoneOffset.UTC }
-        return SettingsViewModel(checks, store, ownDevice, engine, refresher, time)
+        return SettingsViewModel(checks, store, ownDevice, engine, refresher, widget, time)
     }
 }

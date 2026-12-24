@@ -1,5 +1,6 @@
 package com.msmobile.usagesync.storage
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import com.msmobile.usagesync.sync.SyncStatus
@@ -20,4 +21,6 @@ data class AppState(
     /** The autostart screen was opened; Android offers no way to read the setting itself. */
     val autostartOpened: Boolean = false,
     val onboardingDone: Boolean = false,
+    /** How solid the widget's background is, in percent. */
+    @ColumnInfo(defaultValue = "100") val widgetOpacity: Int = 100,
 )

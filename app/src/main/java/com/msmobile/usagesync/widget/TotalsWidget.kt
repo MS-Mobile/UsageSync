@@ -10,6 +10,7 @@ import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.provideContent
 import dagger.hilt.android.EntryPointAccessors
+import kotlinx.coroutines.flow.first
 
 class TotalsWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
@@ -18,10 +19,15 @@ class TotalsWidget : GlanceAppWidget() {
         val entryPoint = EntryPointAccessors.fromApplication(context, WidgetEntryPoint::class.java)
         val totals = entryPoint.totalsRepository()
         totals.reload()
+        val store = entryPoint.sessionStore()
+        val savedOpacity = store.widgetOpacity.first()
         provideContent {
             // Collected here because Glance can reuse a running session without calling provideGlance again.
             val summary by totals.today.collectAsState()
-            summary?.let { TotalsWidgetContent(entryPoint.mapper().map(it, entryPoint.dateTimeProvider().zoneId())) }
+            val opacity by store.widgetOpacity.collectAsState(savedOpacity)
+            summary?.let {
+                TotalsWidgetContent(entryPoint.mapper().map(it, entryPoint.dateTimeProvider().zoneId()), opacity)
+            }
         }
     }
 

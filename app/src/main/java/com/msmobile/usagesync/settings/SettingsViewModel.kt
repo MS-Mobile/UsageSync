@@ -7,6 +7,7 @@ import com.msmobile.usagesync.device.DeviceChecks
 import com.msmobile.usagesync.device.OwnDevice
 import com.msmobile.usagesync.drive.DriveAuthException
 import com.msmobile.usagesync.refresh.Refresher
+import com.msmobile.usagesync.refresh.WidgetUpdater
 import com.msmobile.usagesync.storage.SessionStore
 import com.msmobile.usagesync.sync.SyncEngine
 import com.msmobile.usagesync.sync.SyncStatus
@@ -28,6 +29,7 @@ class SettingsViewModel @Inject constructor(
     private val ownDevice: OwnDevice,
     private val syncEngine: SyncEngine,
     private val refresher: Refresher,
+    private val widgetUpdater: WidgetUpdater,
     private val dateTimeProvider: DateTimeProvider,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(UiState())
@@ -39,6 +41,7 @@ class SettingsViewModel @Inject constructor(
             UiEvent.DriveConnected -> viewModelScope.launch { refresh() }
             UiEvent.AutostartOpened -> onAutostartOpened()
             is UiEvent.NameSaved -> onNameSaved(event.name)
+            is UiEvent.WidgetOpacityChanged -> onWidgetOpacityChanged(event.percent)
             is UiEvent.RemoveClicked -> _uiState.update { it.copy(deviceToRemove = event.device) }
             UiEvent.RemoveCancelled -> _uiState.update { it.copy(deviceToRemove = null) }
             UiEvent.RemoveConfirmed -> onRemoveConfirmed()
@@ -57,6 +60,14 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             store.updateState { it.copy(deviceName = name.trim().ifEmpty { null }) }
             refresh()
+        }
+    }
+
+    private fun onWidgetOpacityChanged(percent: Int) {
+        _uiState.update { it.copy(widgetOpacity = percent) }
+        viewModelScope.launch {
+            store.updateState { it.copy(widgetOpacity = percent) }
+            widgetUpdater.update()
         }
     }
 
@@ -93,6 +104,7 @@ class SettingsViewModel @Inject constructor(
                 isAutostartOpened = state.autostartOpened,
                 hasAutomaticTime = checks.hasAutomaticTime(),
                 deviceName = own.name,
+                widgetOpacity = state.widgetOpacity,
                 otherDevices = others,
                 syncStatus = state.syncStatus,
                 lastSyncAt = state.lastSyncAt?.let(::format).orEmpty(),
@@ -116,6 +128,7 @@ class SettingsViewModel @Inject constructor(
         data object DriveConnected : UiEvent()
         data object AutostartOpened : UiEvent()
         data class NameSaved(val name: String) : UiEvent()
+        data class WidgetOpacityChanged(val percent: Int) : UiEvent()
         data class RemoveClicked(val device: OtherDevice) : UiEvent()
         data object RemoveCancelled : UiEvent()
         data object RemoveConfirmed : UiEvent()
@@ -136,6 +149,7 @@ class SettingsViewModel @Inject constructor(
         val isAutostartOpened: Boolean = false,
         val hasAutomaticTime: Boolean = false,
         val deviceName: String = "",
+        val widgetOpacity: Int = 100,
         val otherDevices: List<OtherDevice> = emptyList(),
         val syncStatus: SyncStatus = SyncStatus.NEVER,
         val lastSyncAt: String = "",

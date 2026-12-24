@@ -3,6 +3,7 @@ package com.msmobile.usagesync.storage
 import androidx.room.Dao
 import androidx.room.Query
 import androidx.room.Upsert
+import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface StoreDao {
@@ -47,6 +48,9 @@ interface StoreDao {
 
     @Query("SELECT * FROM app_state WHERE id = 0")
     suspend fun state(): AppState?
+
+    @Query("SELECT widgetOpacity FROM app_state WHERE id = 0")
+    fun widgetOpacity(): Flow<Int?>
 
     @Upsert
     suspend fun upsertState(state: AppState)

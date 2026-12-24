@@ -5,6 +5,7 @@ import com.msmobile.usagesync.device.Device
 import com.msmobile.usagesync.device.DeviceKind
 import com.msmobile.usagesync.totals.Interval
 import com.msmobile.usagesync.usage.Session
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -41,6 +42,13 @@ class SessionStoreTest {
         assertEquals(listOf(Session("z", 7, 8), Session("x", 100, 110)), store.sessions("b", all))
         assertEquals(mapOf("file" to "md5"), store.remoteChecksums())
         assertEquals(mapOf("z" to "Zed"), store.appNames())
+    }
+
+    @Test
+    fun `widget opacity starts solid and follows changes`() = runBlocking {
+        assertEquals(100, store.widgetOpacity.first())
+        store.updateState { it.copy(widgetOpacity = 40) }
+        assertEquals(40, store.widgetOpacity.first())
     }
 
     @Test

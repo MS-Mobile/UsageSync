@@ -56,6 +56,8 @@
     <string name="settings_time_text">A wrong clock distorts the combined time</string>
     <string name="settings_widget">Home screen widget</string>
     <string name="settings_add">Add</string>
+    <string name="settings_opacity">Widget opacity</string>
+    <string name="settings_percent" translatable="false">%1$d%%</string>
     <string name="settings_name">This device\'s name</string>
     <string name="settings_save">Save</string>
     <string name="settings_devices">Other devices</string>

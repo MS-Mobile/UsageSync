@@ -4,12 +4,17 @@ import androidx.room.withTransaction
 import com.msmobile.usagesync.device.Device
 import com.msmobile.usagesync.totals.Interval
 import com.msmobile.usagesync.usage.Session
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
 class SessionStore @Inject constructor(private val database: AppDatabase) {
     private val dao = database.storeDao()
+
+    /** In percent; follows changes made in the settings. */
+    val widgetOpacity: Flow<Int> = dao.widgetOpacity().map { it ?: AppState().widgetOpacity }
 
     suspend fun state(): AppState = dao.state() ?: AppState()
 

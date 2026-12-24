@@ -54,6 +54,7 @@
     <string name="settings_time_text">Um relógio errado distorce o tempo total</string>
     <string name="settings_widget">Widget da tela inicial</string>
     <string name="settings_add">Adicionar</string>
+    <string name="settings_opacity">Opacidade do widget</string>
     <string name="settings_name">Nome deste aparelho</string>
     <string name="settings_save">Salvar</string>
     <string name="settings_devices">Outros aparelhos</string>
