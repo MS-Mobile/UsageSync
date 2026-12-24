@@ -199,7 +199,9 @@ private fun Timeline(timeline: TodayUiState.Timeline, onClick: () -> Unit) = Car
         modifier = Modifier.clickable(onClickLabel = seeApps, role = Role.Button, onClick = onClick).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        timeline.lanes.forEach { LaneRow(it.name, it.accent.color, it.spans) }
+        timeline.lanes.forEachIndexed { index, lane ->
+            LaneRow(lane.name, lane.accent.color, lane.spans, showChevron = index == 0)
+        }
         if (timeline.shared.isNotEmpty()) {
             LaneRow(stringResource(R.string.home_both), MaterialTheme.colorScheme.onSurface, timeline.shared)
         }
@@ -211,8 +213,17 @@ private fun Timeline(timeline: TodayUiState.Timeline, onClick: () -> Unit) = Car
 }
 
 @Composable
-private fun LaneRow(name: String, color: Color, spans: List<TodayUiState.Span>) = Column {
-    Caption(name)
+private fun LaneRow(
+    name: String,
+    color: Color,
+    spans: List<TodayUiState.Span>,
+    showChevron: Boolean = false,
+) = Column {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Caption(name, modifier = Modifier.weight(1f))
+        // The card's click label already says what a tap does.
+        if (showChevron) Chevron(contentDescription = null)
+    }
     BoxWithConstraints(
         Modifier.fillMaxWidth().height(20.dp).clip(RoundedCornerShape(6.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant),
@@ -248,12 +259,7 @@ private fun DeviceCard(device: TodayUiState.DeviceRow, onClick: () -> Unit, modi
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(Modifier.size(11.dp).background(device.accent.color, RoundedCornerShape(4.dp)))
             Text(device.name, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            Icon(
-                Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                contentDescription = stringResource(R.string.home_see_apps),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp),
-            )
+            Chevron(contentDescription = stringResource(R.string.home_see_apps))
         }
         Text(
             device.total ?: stringResource(R.string.home_no_data),
@@ -269,8 +275,19 @@ private fun DeviceCard(device: TodayUiState.DeviceRow, onClick: () -> Unit, modi
 }
 
 @Composable
-private fun Caption(text: String, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) =
-    Text(text, fontSize = 13.sp, color = color)
+private fun Chevron(contentDescription: String?) = Icon(
+    Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+    contentDescription = contentDescription,
+    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+    modifier = Modifier.size(20.dp),
+)
+
+@Composable
+private fun Caption(
+    text: String,
+    color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    modifier: Modifier = Modifier,
+) = Text(text, fontSize = 13.sp, color = color, modifier = modifier)
 
 @Composable
 private fun Card(content: @Composable () -> Unit) = Surface(
