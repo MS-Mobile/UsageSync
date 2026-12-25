@@ -37,7 +37,6 @@ internal class HomePreviewConfigProvider : PreviewParameterProvider<HomePreviewC
 
     override val values = sequenceOf(
         HomePreviewConfig("Both devices", HomeViewModel.UiState(previewTodayUiState)),
-        HomePreviewConfig("Syncing", HomeViewModel.UiState(previewTodayUiState, isSyncing = true)),
         HomePreviewConfig(
             "Other device missing",
             HomeViewModel.UiState(phoneOnly.copy(notice = TodayUiState.Notice.OTHER_DEVICE)),
@@ -61,7 +60,7 @@ internal class HomePreviewConfigProvider : PreviewParameterProvider<HomePreviewC
         HomePreviewConfig("Five devices", HomeViewModel.UiState(fiveDevices)),
         HomePreviewConfig(
             "First sync",
-            HomeViewModel.UiState(phoneOnly.copy(notice = TodayUiState.Notice.FIRST_SYNC), isSyncing = true),
+            HomeViewModel.UiState(phoneOnly.copy(notice = TodayUiState.Notice.FIRST_SYNC)),
         ),
     )
 

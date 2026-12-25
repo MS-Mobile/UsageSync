@@ -34,8 +34,6 @@
     <string name="home_both">Ao mesmo tempo</string>
     <string name="home_updated">Atualizado %1$s</string>
     <string name="home_no_data">Sem dados hoje</string>
-    <string name="home_sync">Sincronizar agora</string>
-    <string name="home_syncing">Sincronizando…</string>
     <string name="home_settings">Configurações</string>
     <string name="home_notice_usage">Permita o acesso ao uso para contar seu tempo.</string>
     <string name="home_notice_drive">Conecte o Google Drive para adicionar os outros aparelhos.</string>
@@ -80,7 +78,6 @@
     <string name="widget_today">Hoje</string>
     <string name="widget_today_stale">Hoje · %1$s enviou %2$s</string>
     <string name="widget_other_apps">Outros apps</string>
-    <string name="widget_refresh">Atualizar</string>
     <string name="widget_usage">Permita o acesso ao uso</string>
     <string name="widget_drive">Conecte o Google Drive</string>
     <string name="widget_first_sync">Primeira sincronização em andamento…</string>

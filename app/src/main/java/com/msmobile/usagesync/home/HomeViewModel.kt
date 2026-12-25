@@ -8,6 +8,7 @@ import com.msmobile.usagesync.today.TodayUiStateMapper
 import com.msmobile.usagesync.totals.TotalsRepository
 import com.msmobile.usagesync.util.DateTimeProvider
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filterNotNull
@@ -24,6 +25,7 @@ class HomeViewModel @Inject constructor(
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(UiState())
     val uiState: StateFlow<UiState> = _uiState
+    private var refreshJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -35,29 +37,21 @@ class HomeViewModel @Inject constructor(
 
     fun onEvent(event: UiEvent) {
         when (event) {
-            UiEvent.Resumed, UiEvent.SyncClicked, UiEvent.DriveConnected -> refresh()
+            UiEvent.Resumed, UiEvent.DriveConnected -> refresh()
         }
     }
 
     private fun refresh() {
-        if (_uiState.value.isSyncing) return
-        _uiState.update { it.copy(isSyncing = true) }
-        viewModelScope.launch {
-            try {
-                refresher.refresh()
-            } finally {
-                _uiState.update { it.copy(isSyncing = false) }
-            }
-        }
+        if (refreshJob?.isActive == true) return
+        refreshJob = viewModelScope.launch { refresher.refresh() }
     }
 
     // --- Nested types stay at the bottom of the file ---
 
     sealed class UiEvent {
         data object Resumed : UiEvent()
-        data object SyncClicked : UiEvent()
         data object DriveConnected : UiEvent()
     }
 
-    data class UiState(val today: TodayUiState? = null, val isSyncing: Boolean = false)
+    data class UiState(val today: TodayUiState? = null)
 }

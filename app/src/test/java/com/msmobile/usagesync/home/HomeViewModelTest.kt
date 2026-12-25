@@ -13,8 +13,6 @@ import com.msmobile.usagesync.util.MainDispatcherRule
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.mockito.kotlin.doReturn
@@ -48,16 +46,16 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `a second sync does not start while one is running`() {
+    fun `a second refresh does not start while one is running`() {
         val running = CompletableDeferred<SyncStatus>()
         val refresher = mock<Refresher> { onBlocking { refresh() } doSuspendableAnswer { running.await() } }
         val viewModel = createViewModel(refresher)
         viewModel.onEvent(UiEvent.Resumed)
-        viewModel.onEvent(UiEvent.SyncClicked)
-        assertTrue(viewModel.uiState.value.isSyncing)
+        viewModel.onEvent(UiEvent.DriveConnected)
         verifyBlocking(refresher, times(1)) { refresh() }
         running.complete(SyncStatus.OK)
-        assertFalse(viewModel.uiState.value.isSyncing)
+        viewModel.onEvent(UiEvent.Resumed)
+        verifyBlocking(refresher, times(2)) { refresh() }
     }
 
     private fun createViewModel(refresher: Refresher): HomeViewModel {

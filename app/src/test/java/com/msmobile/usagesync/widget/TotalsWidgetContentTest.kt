@@ -4,7 +4,6 @@ import android.app.Application
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.glance.appwidget.testing.unit.runGlanceAppWidgetUnitTest
-import androidx.glance.testing.unit.hasContentDescription
 import androidx.glance.testing.unit.hasText
 import com.msmobile.usagesync.today.TodayUiState
 import com.msmobile.usagesync.today.previewTodayUiState
@@ -47,21 +46,6 @@ class TotalsWidgetContentTest {
 
     @Test
     fun `other device notice`() = checkNotice(TodayUiState.Notice.OTHER_DEVICE, "Set up your other device")
-
-    @Test
-    fun `the refresh button shows progress while refreshing`() {
-        checkRefreshButton(isRefreshing = false, shown = "Refresh", hidden = "Syncing…")
-        checkRefreshButton(isRefreshing = true, shown = "Syncing…", hidden = "Refresh")
-    }
-
-    private fun checkRefreshButton(isRefreshing: Boolean, shown: String, hidden: String) =
-        runGlanceAppWidgetUnitTest(timeout = 30.seconds) {
-            setContext(RuntimeEnvironment.getApplication())
-            setAppWidgetSize(TotalsWidget.LARGE)
-            provideComposable { TotalsWidgetContent(previewTodayUiState, isRefreshing = isRefreshing) }
-            onNode(hasContentDescription(shown)).assertExists()
-            onNode(hasContentDescription(hidden)).assertDoesNotExist()
-        }
 
     private fun checkNotice(notice: TodayUiState.Notice, text: String) =
         check(TotalsWidget.LARGE, previewTodayUiState.copy(notice = notice), listOf("3h 42m", text))

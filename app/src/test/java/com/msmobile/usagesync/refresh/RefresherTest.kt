@@ -8,11 +8,9 @@ import com.msmobile.usagesync.sync.SyncStatus
 import com.msmobile.usagesync.util.DateTimeProvider
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.mockito.kotlin.any
@@ -23,25 +21,17 @@ import java.util.Date
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class RefresherTest {
-    /** What the widget showed at each redraw: true while refreshing. */
-    private val drawn = mutableListOf<Boolean>()
+    private var redraws = 0
     private val syncResult = CompletableDeferred<SyncStatus>()
 
     @Test
-    fun `the widget shows progress until the refresh ends`() = runTest(UnconfinedTestDispatcher()) {
+    fun `the widget redraws before and after the sync`() = runTest(UnconfinedTestDispatcher()) {
         val refresher = createRefresher()
         val job = launch { refresher.refresh() }
-        assertEquals(listOf(true, true), drawn)
+        assertEquals(1, redraws)
         syncResult.complete(SyncStatus.OK)
         job.join()
-        assertEquals(listOf(true, true, false), drawn)
-    }
-
-    @Test
-    fun `a cancelled refresh does not leave the widget showing progress`() = runTest(UnconfinedTestDispatcher()) {
-        val refresher = createRefresher()
-        launch { refresher.refresh() }.cancelAndJoin()
-        assertEquals(false, drawn.last())
+        assertEquals(2, redraws)
     }
 
     private fun createRefresher(): Refresher {
@@ -52,13 +42,6 @@ class RefresherTest {
             onBlocking { current() } doReturn device
         }
         val time = mock<DateTimeProvider> { on { nowDate() } doReturn Date(0) }
-        lateinit var refresher: Refresher
-        // A real redraw suspends, and so fails when the coroutine is already cancelled.
-        val updater = WidgetUpdater {
-            yield()
-            drawn += refresher.isRefreshing.value
-        }
-        refresher = Refresher(mock(), engine, ownDevice, mock(), updater, time)
-        return refresher
+        return Refresher(mock(), engine, ownDevice, mock(), { redraws++ }, time)
     }
 }

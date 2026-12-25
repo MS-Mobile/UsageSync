@@ -4,16 +4,12 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.glance.ColorFilter
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.LocalSize
-import androidx.glance.action.Action
 import androidx.glance.action.clickable
-import androidx.glance.appwidget.CircularProgressIndicator
-import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.appWidgetBackground
 import androidx.glance.appwidget.cornerRadius
@@ -30,8 +26,6 @@ import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import androidx.glance.layout.width
-import androidx.glance.semantics.contentDescription
-import androidx.glance.semantics.semantics
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
@@ -42,7 +36,7 @@ import com.msmobile.usagesync.today.TodayUiState
 import com.msmobile.usagesync.ui.theme.appColor
 
 @Composable
-internal fun TotalsWidgetContent(state: TodayUiState, opacity: Int = 100, isRefreshing: Boolean = false) {
+internal fun TotalsWidgetContent(state: TodayUiState, opacity: Int = 100) {
     val size = LocalSize.current
     val isLarge = size.height >= TotalsWidget.LARGE.height && size.width >= TotalsWidget.LARGE.width
     // A notice is something to fix, and Home is where the fix is.
@@ -55,7 +49,7 @@ internal fun TotalsWidgetContent(state: TodayUiState, opacity: Int = 100, isRefr
             .padding(horizontal = if (isLarge) 20.dp else 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (isLarge) Large(state, opacity, isRefreshing, open) else Total(state, isLarge = false)
+        if (isLarge) Large(state) else Total(state, isLarge = false)
     }
 }
 
@@ -80,45 +74,17 @@ private fun Total(state: TodayUiState, isLarge: Boolean) {
     }
 }
 
-/** Each area takes [open] itself: Xiaomi's launcher otherwise runs the refresh button's action when they are tapped. */
 @Composable
-private fun Large(state: TodayUiState, opacity: Int, isRefreshing: Boolean, open: Action) {
-    Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Box(modifier = GlanceModifier.defaultWeight().clickable(open)) { Total(state, isLarge = true) }
-        RefreshButton(opacity, isRefreshing)
-    }
+private fun Large(state: TodayUiState) {
+    Total(state, isLarge = true)
     Spacer(GlanceModifier.height(8.dp))
     if (state.topApps.isNotEmpty()) Bar(state.topApps)
     Spacer(GlanceModifier.height(8.dp))
     val notice = noticeText(state.notice)
     if (notice == null) {
-        Legend(state.topApps, open)
+        Legend(state.topApps)
     } else {
         Label(string(notice), color = WidgetColors.alert)
-    }
-}
-
-@Composable
-private fun RefreshButton(opacity: Int, isRefreshing: Boolean) {
-    Box(
-        modifier = GlanceModifier.size(48.dp).cornerRadius(24.dp).background(WidgetColors.button(opacity))
-            .clickable(actionRunCallback<RefreshAction>()),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (isRefreshing) {
-            val syncing = string(R.string.home_syncing)
-            CircularProgressIndicator(
-                modifier = GlanceModifier.size(24.dp).semantics { contentDescription = syncing },
-                color = WidgetColors.text,
-            )
-        } else {
-            Image(
-                provider = ImageProvider(R.drawable.ic_refresh),
-                contentDescription = string(R.string.widget_refresh),
-                colorFilter = ColorFilter.tint(WidgetColors.text),
-                modifier = GlanceModifier.size(20.dp),
-            )
-        }
     }
 }
 
@@ -136,9 +102,9 @@ private fun Bar(apps: List<TodayUiState.AppShare>) {
 }
 
 @Composable
-private fun Legend(apps: List<TodayUiState.AppShare>, open: Action) {
+private fun Legend(apps: List<TodayUiState.AppShare>) {
     apps.chunked(2).forEach { pair ->
-        Row(modifier = GlanceModifier.fillMaxWidth().clickable(open), verticalAlignment = Alignment.CenterVertically) {
+        Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             LegendItem(pair[0], GlanceModifier.defaultWeight())
             Spacer(GlanceModifier.width(14.dp))
             if (pair.size > 1) LegendItem(pair[1], GlanceModifier.defaultWeight()) else Spacer(GlanceModifier.defaultWeight())
