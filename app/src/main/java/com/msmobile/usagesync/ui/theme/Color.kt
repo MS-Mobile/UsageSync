@@ -22,3 +22,5 @@ val OtherGray = Color(0xFF8A9BA5)
 
 val AlertLight = Color(0xFFB3401E)
 val AlertDark = Color(0xFFFFB59E)
+val AlertTintLight = Color(0xFFFBE3DA)
+val AlertTintDark = Color(0xFF43281F)

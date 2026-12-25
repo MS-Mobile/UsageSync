@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -110,7 +111,12 @@ private fun HomeScreenContent(
                     Total(today)
                     Notice(today, onOpenUsageAccess, onConnectDrive)
                     if (uiState.isBackgroundBlocked) {
-                        NoticeCard(stringResource(R.string.home_notice_background), stringResource(R.string.home_fix), onOpenBattery)
+                        NoticeCard(
+                            text = stringResource(R.string.home_notice_background),
+                            isProblem = true,
+                            action = stringResource(R.string.home_fix),
+                            onAction = onOpenBattery,
+                        )
                     }
                     today.timeline?.let { Timeline(it, onOpenAllDevices) }
                     Devices(today.devices, onOpenDevice)
@@ -165,13 +171,19 @@ private fun Notice(today: TodayUiState, onOpenUsageAccess: () -> Unit, onConnect
     when (today.notice) {
         TodayUiState.Notice.NONE -> Unit
         TodayUiState.Notice.USAGE_ACCESS ->
-            NoticeCard(stringResource(R.string.home_notice_usage), stringResource(R.string.home_fix), onOpenUsageAccess)
+            NoticeCard(stringResource(R.string.home_notice_usage), true, stringResource(R.string.home_fix), onOpenUsageAccess)
         TodayUiState.Notice.CONNECT_DRIVE ->
-            NoticeCard(stringResource(R.string.home_notice_drive), stringResource(R.string.home_connect), onConnectDrive)
-        TodayUiState.Notice.FIRST_SYNC -> NoticeCard(stringResource(R.string.home_notice_first_sync), null) { }
-        TodayUiState.Notice.OTHER_DEVICE -> NoticeCard(stringResource(R.string.home_notice_other), null) { }
-        TodayUiState.Notice.DRIVE_FULL -> NoticeCard(stringResource(R.string.home_notice_full), null) { }
-        TodayUiState.Notice.UPDATE_REQUIRED -> NoticeCard(stringResource(R.string.home_notice_update), null) { }
+            NoticeCard(
+                text = stringResource(R.string.home_notice_drive),
+                // Knowing other devices means Drive was connected before and the sign-in was lost.
+                isProblem = today.devices.size > 1,
+                action = stringResource(R.string.home_connect),
+                onAction = onConnectDrive,
+            )
+        TodayUiState.Notice.FIRST_SYNC -> NoticeCard(stringResource(R.string.home_notice_first_sync), isProblem = false)
+        TodayUiState.Notice.OTHER_DEVICE -> NoticeCard(stringResource(R.string.home_notice_other), isProblem = false)
+        TodayUiState.Notice.DRIVE_FULL -> NoticeCard(stringResource(R.string.home_notice_full), isProblem = true)
+        TodayUiState.Notice.UPDATE_REQUIRED -> NoticeCard(stringResource(R.string.home_notice_update), isProblem = true)
         TodayUiState.Notice.SILENT_DEVICE -> today.devices.firstOrNull { it.silence != null }?.let { SilentDevice(it) }
     }
 }
@@ -184,16 +196,25 @@ private fun SilentDevice(device: TodayUiState.DeviceRow) {
     } else {
         stringResource(R.string.home_notice_silent, device.name, since)
     }
-    NoticeCard(text, null) { }
+    NoticeCard(text, isProblem = true)
 }
 
+/** A problem gets a tint and an icon; a setup step looks like the other cards. */
 @Composable
-private fun NoticeCard(text: String, action: String?, onAction: () -> Unit) = Card {
+private fun NoticeCard(
+    text: String,
+    isProblem: Boolean,
+    action: String? = null,
+    onAction: () -> Unit = { },
+) = Card(if (isProblem) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceContainerLowest) {
     Row(
         modifier = Modifier.padding(18.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        if (isProblem) {
+            Icon(Icons.Rounded.ErrorOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+        }
         Text(text, modifier = Modifier.weight(1f))
         action?.let { SmallButton(it, onAction) }
     }
@@ -293,8 +314,11 @@ private fun Caption(
 ) = Text(text, fontSize = 13.sp, color = color, modifier = modifier)
 
 @Composable
-private fun Card(content: @Composable () -> Unit) = Surface(
-    color = MaterialTheme.colorScheme.surfaceContainerLowest,
+private fun Card(
+    color: Color = MaterialTheme.colorScheme.surfaceContainerLowest,
+    content: @Composable () -> Unit,
+) = Surface(
+    color = color,
     shape = RoundedCornerShape(24.dp),
     modifier = Modifier.fillMaxWidth(),
     content = content,

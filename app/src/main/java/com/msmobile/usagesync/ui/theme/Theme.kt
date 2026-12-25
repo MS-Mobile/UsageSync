@@ -22,6 +22,8 @@ private val LightColorScheme = lightColorScheme(
     surfaceContainerLowest = Snow,
     surfaceContainerHigh = Snow,
     error = AlertLight,
+    errorContainer = AlertTintLight,
+    onErrorContainer = Ink,
 )
 
 private val DarkColorScheme = darkColorScheme(
@@ -38,6 +40,8 @@ private val DarkColorScheme = darkColorScheme(
     surfaceContainerLowest = NightCard,
     surfaceContainerHigh = NightCard,
     error = AlertDark,
+    errorContainer = AlertTintDark,
+    onErrorContainer = Mist,
 )
 
 /** Fixed colors on purpose: amber always means a phone and blue always means a tablet. */
