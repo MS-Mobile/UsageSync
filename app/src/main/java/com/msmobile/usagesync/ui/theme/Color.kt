@@ -13,12 +13,21 @@ val NightCard = Color(0xFF17242C)
 val NightDeep = Color(0xFF263843)
 val MistMuted = Color(0xFFA9BAC3)
 
-val PhoneAmber = Color(0xFFF2A33A)
+/** Only for the logo. */
+val LogoAmber = Color(0xFFF2A33A)
+
+/**
+ * Colors of the time bars. Muted, with no bright yellow or red: a slice must never look like something went wrong.
+ * Neighbors were checked to stay distinguishable, also with color blindness, on both card backgrounds.
+ */
+val PhoneOchre = Color(0xFFBC8C3E)
 val TabletBlue = Color(0xFF3E7FC1)
 val ThirdGreen = Color(0xFF2B9B76)
-val FourthViolet = Color(0xFF8E63CE)
-val FifthRose = Color(0xFFD4537C)
+val FourthViolet = Color(0xFF7560C8)
+val FifthMauve = Color(0xFFC077A3)
 val OtherGray = Color(0xFF8A9BA5)
 
-val AlertLight = Color(0xFFB3401E)
-val AlertDark = Color(0xFFFFB59E)
+val AlertLight = Color(0xFF8F5600)
+val AlertDark = Color(0xFFFFC66B)
+val AlertTintLight = Color(0xFFFDEBC8)
+val AlertTintDark = Color(0xFF3F301A)

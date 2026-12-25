@@ -22,7 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.Sync
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -58,7 +58,7 @@ import com.msmobile.usagesync.today.TodayUiState
 import com.msmobile.usagesync.ui.theme.PreviewPhone
 import com.msmobile.usagesync.ui.theme.UsageSyncTheme
 import com.msmobile.usagesync.ui.theme.color
-import com.msmobile.usagesync.ui.views.ProgressLabel
+import com.msmobile.usagesync.ui.views.FixButton
 import com.msmobile.usagesync.ui.views.SmallButton
 import com.msmobile.usagesync.util.SystemSettings
 
@@ -80,11 +80,11 @@ fun HomeScreen(
     }
     HomeScreenContent(
         uiState = uiState,
-        onEvent = viewModel::onEvent,
         onOpenSettings = onOpenSettings,
         onOpenDevice = onOpenDevice,
         onOpenAllDevices = onOpenAllDevices,
         onOpenUsageAccess = settings::usageAccess,
+        onOpenBattery = settings::battery,
         onConnectDrive = connectDrive,
     )
 }
@@ -92,14 +92,14 @@ fun HomeScreen(
 @Composable
 private fun HomeScreenContent(
     uiState: UiState,
-    onEvent: (UiEvent) -> Unit,
     onOpenSettings: () -> Unit,
     onOpenDevice: (String) -> Unit,
     onOpenAllDevices: () -> Unit,
     onOpenUsageAccess: () -> Unit,
+    onOpenBattery: () -> Unit,
     onConnectDrive: () -> Unit,
 ) {
-    Scaffold(topBar = { TopBar(uiState.isSyncing, { onEvent(UiEvent.SyncClicked) }, onOpenSettings) }) { padding ->
+    Scaffold(topBar = { TopBar(onOpenSettings) }) { padding ->
         Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
             Column(
                 modifier = Modifier
@@ -110,7 +110,15 @@ private fun HomeScreenContent(
             ) {
                 uiState.today?.let { today ->
                     Total(today)
-                    Notice(today.notice, onOpenUsageAccess, onConnectDrive)
+                    Notice(today, onOpenUsageAccess, onConnectDrive)
+                    if (uiState.isBackgroundBlocked) {
+                        NoticeCard(
+                            text = stringResource(R.string.home_notice_background),
+                            isProblem = true,
+                            action = stringResource(R.string.home_fix),
+                            onAction = onOpenBattery,
+                        )
+                    }
                     today.timeline?.let { Timeline(it, onOpenAllDevices) }
                     Devices(today.devices, onOpenDevice)
                 }
@@ -119,19 +127,11 @@ private fun HomeScreenContent(
     }
 }
 
-/** Stays in place while the content scrolls, so a running sync is always visible. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TopBar(isSyncing: Boolean, onSync: () -> Unit, onOpenSettings: () -> Unit) = TopAppBar(
+private fun TopBar(onOpenSettings: () -> Unit) = TopAppBar(
     title = { Text(stringResource(R.string.app_name), fontSize = 20.sp, fontWeight = FontWeight.Bold) },
     actions = {
-        if (isSyncing) {
-            ProgressLabel(stringResource(R.string.home_syncing), Modifier.padding(horizontal = 12.dp))
-        } else {
-            IconButton(onClick = onSync) {
-                Icon(Icons.Rounded.Sync, contentDescription = stringResource(R.string.home_sync))
-            }
-        }
         IconButton(onClick = onOpenSettings) {
             Icon(Icons.Rounded.Tune, contentDescription = stringResource(R.string.home_settings))
         }
@@ -168,27 +168,56 @@ private fun Total(today: TodayUiState) {
 }
 
 @Composable
-private fun Notice(notice: TodayUiState.Notice, onOpenUsageAccess: () -> Unit, onConnectDrive: () -> Unit) {
-    when (notice) {
+private fun Notice(today: TodayUiState, onOpenUsageAccess: () -> Unit, onConnectDrive: () -> Unit) {
+    when (today.notice) {
         TodayUiState.Notice.NONE -> Unit
         TodayUiState.Notice.USAGE_ACCESS ->
-            NoticeCard(stringResource(R.string.home_notice_usage), stringResource(R.string.home_fix), onOpenUsageAccess)
+            NoticeCard(stringResource(R.string.home_notice_usage), true, stringResource(R.string.home_fix), onOpenUsageAccess)
         TodayUiState.Notice.CONNECT_DRIVE ->
-            NoticeCard(stringResource(R.string.home_notice_drive), stringResource(R.string.home_connect), onConnectDrive)
-        TodayUiState.Notice.FIRST_SYNC -> NoticeCard(stringResource(R.string.home_notice_first_sync), null) { }
-        TodayUiState.Notice.OTHER_DEVICE -> NoticeCard(stringResource(R.string.home_notice_other), null) { }
+            NoticeCard(
+                text = stringResource(R.string.home_notice_drive),
+                // Knowing other devices means Drive was connected before and the sign-in was lost.
+                isProblem = today.devices.size > 1,
+                action = stringResource(R.string.home_connect),
+                onAction = onConnectDrive,
+            )
+        TodayUiState.Notice.FIRST_SYNC -> NoticeCard(stringResource(R.string.home_notice_first_sync), isProblem = false)
+        TodayUiState.Notice.OTHER_DEVICE -> NoticeCard(stringResource(R.string.home_notice_other), isProblem = false)
+        TodayUiState.Notice.DRIVE_FULL -> NoticeCard(stringResource(R.string.home_notice_full), isProblem = true)
+        TodayUiState.Notice.UPDATE_REQUIRED -> NoticeCard(stringResource(R.string.home_notice_update), isProblem = true)
+        TodayUiState.Notice.SILENT_DEVICE -> today.devices.firstOrNull { it.silence != null }?.let { SilentDevice(it) }
     }
 }
 
 @Composable
-private fun NoticeCard(text: String, action: String?, onAction: () -> Unit) = Card {
+private fun SilentDevice(device: TodayUiState.DeviceRow) {
+    val since = device.silence?.since
+    val text = if (since == null) {
+        stringResource(R.string.home_notice_silent_always, device.name)
+    } else {
+        stringResource(R.string.home_notice_silent, device.name, since)
+    }
+    NoticeCard(text, isProblem = true)
+}
+
+/** A problem gets a tint and an icon; a setup step looks like the other cards. */
+@Composable
+private fun NoticeCard(
+    text: String,
+    isProblem: Boolean,
+    action: String? = null,
+    onAction: () -> Unit = { },
+) = Card(if (isProblem) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceContainerLowest) {
     Row(
         modifier = Modifier.padding(18.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        if (isProblem) {
+            Icon(Icons.Rounded.ErrorOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+        }
         Text(text, modifier = Modifier.weight(1f))
-        action?.let { SmallButton(it, onAction) }
+        action?.let { if (isProblem) FixButton(it, onAction) else SmallButton(it, onAction) }
     }
 }
 
@@ -267,10 +296,6 @@ private fun DeviceCard(device: TodayUiState.DeviceRow, onClick: () -> Unit, modi
             lineHeight = 32.sp,
             fontWeight = FontWeight.Bold,
         )
-        Caption(
-            stringResource(R.string.home_updated, device.updatedAt),
-            if (device.isStale) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 
@@ -290,8 +315,11 @@ private fun Caption(
 ) = Text(text, fontSize = 13.sp, color = color, modifier = modifier)
 
 @Composable
-private fun Card(content: @Composable () -> Unit) = Surface(
-    color = MaterialTheme.colorScheme.surfaceContainerLowest,
+private fun Card(
+    color: Color = MaterialTheme.colorScheme.surfaceContainerLowest,
+    content: @Composable () -> Unit,
+) = Surface(
+    color = color,
     shape = RoundedCornerShape(24.dp),
     modifier = Modifier.fillMaxWidth(),
     content = content,

@@ -5,8 +5,8 @@ internal val previewTodayUiState = TodayUiState(
     combined = "3h 42m",
     shared = "20m",
     devices = listOf(
-        TodayUiState.DeviceRow("aa", "Phone", DeviceAccent.PHONE, "2h 10m", "14:25", isStale = false),
-        TodayUiState.DeviceRow("bb", "Tablet", DeviceAccent.TABLET, "1h 52m", "14:10", isStale = false),
+        TodayUiState.DeviceRow("aa", "Phone", DeviceAccent.PHONE, "2h 10m"),
+        TodayUiState.DeviceRow("bb", "Tablet", DeviceAccent.TABLET, "1h 52m"),
     ),
     topApps = listOf(
         TodayUiState.AppShare("YouTube", 0, "1h 20m", 0.33f),

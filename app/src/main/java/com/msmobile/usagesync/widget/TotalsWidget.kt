@@ -20,18 +20,15 @@ class TotalsWidget : GlanceAppWidget() {
         val totals = entryPoint.totalsRepository()
         totals.reload()
         val store = entryPoint.sessionStore()
-        val refresher = entryPoint.refresher()
         val savedOpacity = store.widgetOpacity.first()
         provideContent {
             // Collected here because Glance can reuse a running session without calling provideGlance again.
             val summary by totals.today.collectAsState()
             val opacity by store.widgetOpacity.collectAsState(savedOpacity)
-            val isRefreshing by refresher.isRefreshing.collectAsState()
             summary?.let {
                 TotalsWidgetContent(
                     state = entryPoint.mapper().map(it, entryPoint.dateTimeProvider().zoneId()),
                     opacity = opacity,
-                    isRefreshing = isRefreshing,
                 )
             }
         }

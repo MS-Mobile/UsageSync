@@ -60,7 +60,7 @@ while IFS='|' read -r name dir method index; do
 	echo "  + $name"
 done <<'MANIFEST'
 total.png|home/HomeScreenshotTest|HomeScreenPreviewTest|0
-many-devices.png|home/HomeScreenshotTest|HomeScreenPreviewTest|6
+many-devices.png|home/HomeScreenshotTest|HomeScreenPreviewTest|5
 apps-all-devices.png|apps/DeviceAppsScreenshotTest|DeviceAppsScreenPreviewTest|4
 apps-one-device.png|apps/DeviceAppsScreenshotTest|DeviceAppsScreenPreviewTest|5
 drive-sync.png|onboarding/OnboardingScreenshotTest|OnboardingScreenPreviewTest|2

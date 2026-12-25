@@ -4,7 +4,6 @@ import android.app.Application
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.glance.appwidget.testing.unit.runGlanceAppWidgetUnitTest
-import androidx.glance.testing.unit.hasContentDescription
 import androidx.glance.testing.unit.hasText
 import com.msmobile.usagesync.today.TodayUiState
 import com.msmobile.usagesync.today.previewTodayUiState
@@ -31,9 +30,12 @@ class TotalsWidgetContentTest {
         check(DpSize(110.dp, 60.dp), previewTodayUiState, listOf("3h 42m"), hidden = listOf("YouTube"))
 
     @Test
-    fun `a device that stopped sending is named`() {
-        val devices = previewTodayUiState.devices.map { it.copy(isStale = it.name == "Tablet") }
-        check(TotalsWidget.LARGE, previewTodayUiState.copy(devices = devices), listOf("Today · Tablet last sent 14:10"))
+    fun `a silent device is named and the apps stay`() {
+        val devices = previewTodayUiState.devices.map {
+            if (it.name == "Tablet") it.copy(silence = TodayUiState.Silence("20/12")) else it
+        }
+        val state = previewTodayUiState.copy(devices = devices, notice = TodayUiState.Notice.SILENT_DEVICE)
+        check(TotalsWidget.LARGE, state, listOf("Today · Open UsageSync on Tablet", "YouTube"))
     }
 
     @Test
@@ -43,25 +45,16 @@ class TotalsWidgetContentTest {
     fun `Drive notice`() = checkNotice(TodayUiState.Notice.CONNECT_DRIVE, "Connect Google Drive")
 
     @Test
+    fun `Drive full notice`() = checkNotice(TodayUiState.Notice.DRIVE_FULL, "Google Drive is full")
+
+    @Test
+    fun `update notice`() = checkNotice(TodayUiState.Notice.UPDATE_REQUIRED, "Update UsageSync on this device")
+
+    @Test
     fun `first sync notice`() = checkNotice(TodayUiState.Notice.FIRST_SYNC, "First sync in progress…")
 
     @Test
     fun `other device notice`() = checkNotice(TodayUiState.Notice.OTHER_DEVICE, "Set up your other device")
-
-    @Test
-    fun `the refresh button shows progress while refreshing`() {
-        checkRefreshButton(isRefreshing = false, shown = "Refresh", hidden = "Syncing…")
-        checkRefreshButton(isRefreshing = true, shown = "Syncing…", hidden = "Refresh")
-    }
-
-    private fun checkRefreshButton(isRefreshing: Boolean, shown: String, hidden: String) =
-        runGlanceAppWidgetUnitTest(timeout = 30.seconds) {
-            setContext(RuntimeEnvironment.getApplication())
-            setAppWidgetSize(TotalsWidget.LARGE)
-            provideComposable { TotalsWidgetContent(previewTodayUiState, isRefreshing = isRefreshing) }
-            onNode(hasContentDescription(shown)).assertExists()
-            onNode(hasContentDescription(hidden)).assertDoesNotExist()
-        }
 
     private fun checkNotice(notice: TodayUiState.Notice, text: String) =
         check(TotalsWidget.LARGE, previewTodayUiState.copy(notice = notice), listOf("3h 42m", text))

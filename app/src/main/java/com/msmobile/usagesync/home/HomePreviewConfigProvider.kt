@@ -12,11 +12,7 @@ internal class HomePreviewConfigProvider : PreviewParameterProvider<HomePreviewC
         devices = previewTodayUiState.devices.take(1),
         timeline = previewTodayUiState.timeline?.let { it.copy(lanes = it.lanes.take(1), shared = emptyList()) },
     )
-    private val staleTablet = previewTodayUiState.devices[1].copy(
-        total = null,
-        updatedAt = "22/12 21:40",
-        isStale = true,
-    )
+    private val unusedTablet = previewTodayUiState.devices[1].copy(total = null)
 
     private val fiveDevices = previewTodayUiState.copy(
         devices = previewTodayUiState.devices + listOf(
@@ -37,7 +33,6 @@ internal class HomePreviewConfigProvider : PreviewParameterProvider<HomePreviewC
 
     override val values = sequenceOf(
         HomePreviewConfig("Both devices", HomeViewModel.UiState(previewTodayUiState)),
-        HomePreviewConfig("Syncing", HomeViewModel.UiState(previewTodayUiState, isSyncing = true)),
         HomePreviewConfig(
             "Other device missing",
             HomeViewModel.UiState(phoneOnly.copy(notice = TodayUiState.Notice.OTHER_DEVICE)),
@@ -55,18 +50,41 @@ internal class HomePreviewConfigProvider : PreviewParameterProvider<HomePreviewC
         HomePreviewConfig(
             "Other device without data",
             HomeViewModel.UiState(
-                previewTodayUiState.copy(shared = null, devices = previewTodayUiState.devices.take(1) + staleTablet),
+                previewTodayUiState.copy(shared = null, devices = previewTodayUiState.devices.take(1) + unusedTablet),
             ),
         ),
         HomePreviewConfig("Five devices", HomeViewModel.UiState(fiveDevices)),
         HomePreviewConfig(
             "First sync",
-            HomeViewModel.UiState(phoneOnly.copy(notice = TodayUiState.Notice.FIRST_SYNC), isSyncing = true),
+            HomeViewModel.UiState(phoneOnly.copy(notice = TodayUiState.Notice.FIRST_SYNC)),
+        ),
+        HomePreviewConfig(
+            "Silent device",
+            HomeViewModel.UiState(
+                previewTodayUiState.copy(
+                    shared = null,
+                    devices = previewTodayUiState.devices.take(1) +
+                        unusedTablet.copy(silence = TodayUiState.Silence(since = "20/12")),
+                    notice = TodayUiState.Notice.SILENT_DEVICE,
+                ),
+            ),
+        ),
+        HomePreviewConfig(
+            "Drive full",
+            HomeViewModel.UiState(previewTodayUiState.copy(notice = TodayUiState.Notice.DRIVE_FULL)),
+        ),
+        HomePreviewConfig(
+            "Update required",
+            HomeViewModel.UiState(previewTodayUiState.copy(notice = TodayUiState.Notice.UPDATE_REQUIRED)),
+        ),
+        HomePreviewConfig(
+            "Background blocked",
+            HomeViewModel.UiState(previewTodayUiState, isBackgroundBlocked = true),
         ),
     )
 
     private fun extraDevice(id: String, name: String, accent: DeviceAccent) =
-        TodayUiState.DeviceRow(id, name, accent, "24m", "14:05", isStale = false)
+        TodayUiState.DeviceRow(id, name, accent, "24m")
 
     override fun getDisplayName(index: Int): String = values.elementAt(index).configName
 }

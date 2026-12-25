@@ -12,7 +12,7 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
-import com.msmobile.usagesync.ui.theme.PhoneAmber
+import com.msmobile.usagesync.ui.theme.LogoAmber
 import com.msmobile.usagesync.ui.theme.TabletBlue
 
 /** The app's symbol: a tablet and a phone, with the part they share drawn once. */
@@ -28,7 +28,7 @@ fun OverlapMark(modifier: Modifier = Modifier) {
         val tablet = screen(0f, 0f, 160f, 200f, 24f)
         val phone = screen(120f, 40f, 100f, 160f, 22f)
         drawPath(tablet, TabletBlue)
-        drawPath(phone, PhoneAmber)
+        drawPath(phone, LogoAmber)
         drawPath(Path.combine(PathOperation.Intersect, tablet, phone), both)
     }
 }

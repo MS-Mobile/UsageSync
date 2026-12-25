@@ -45,7 +45,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.msmobile.usagesync.R
 import com.msmobile.usagesync.apps.DeviceAppsViewModel.AppRow
 import com.msmobile.usagesync.apps.DeviceAppsViewModel.UiState
-import com.msmobile.usagesync.today.TodayUiState
 import com.msmobile.usagesync.ui.theme.PreviewPhone
 import com.msmobile.usagesync.ui.theme.UsageSyncTheme
 import com.msmobile.usagesync.ui.theme.appColor
@@ -90,7 +89,7 @@ private fun DeviceAppsScreenContent(uiState: UiState, onNavigateUp: () -> Unit) 
                 contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
-                item { Total(total, device) }
+                item { Total(total) }
                 if (apps.isEmpty() && total != null) {
                     item { Text(stringResource(R.string.apps_empty), color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
@@ -103,21 +102,14 @@ private fun DeviceAppsScreenContent(uiState: UiState, onNavigateUp: () -> Unit) 
 }
 
 @Composable
-private fun Total(total: String?, device: TodayUiState.DeviceRow?) = Column(Modifier.padding(bottom = 12.dp)) {
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    Text(stringResource(R.string.widget_today), fontSize = 17.sp, color = muted)
+private fun Total(total: String?) = Column(Modifier.padding(bottom = 12.dp)) {
+    Text(stringResource(R.string.widget_today), fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     Text(
         total ?: stringResource(R.string.home_no_data),
         fontSize = if (total == null) 32.sp else 56.sp,
         lineHeight = 64.sp,
         fontWeight = FontWeight.Bold,
     )
-    device?.let {
-        Text(
-            stringResource(R.string.home_updated, it.updatedAt),
-            color = if (it.isStale) MaterialTheme.colorScheme.error else muted,
-        )
-    }
 }
 
 @Composable

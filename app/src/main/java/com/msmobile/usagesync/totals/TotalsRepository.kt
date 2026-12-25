@@ -30,6 +30,7 @@ class TotalsRepository @Inject constructor(
             devices.associate { device -> device.id to store.sessions(device.id, day).map { it.interval } },
             day,
         )
+        val state = store.state()
         _today.value = TodaySummary(
             combined = totals.combined,
             overlap = totals.overlap,
@@ -38,7 +39,8 @@ class TotalsRepository @Inject constructor(
             dayStart = day.start,
             calculatedAt = now,
             hasUsageAccess = checks.hasUsageAccess(),
-            syncStatus = store.state().syncStatus,
+            syncStatus = state.syncStatus,
+            lastSyncAt = state.lastSyncAt,
             topApps = appUsage.top(devices.map { it.id }, TOP_APPS),
         )
     }
