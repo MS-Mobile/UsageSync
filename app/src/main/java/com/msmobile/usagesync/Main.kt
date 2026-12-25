@@ -8,6 +8,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.entryProvider
@@ -31,6 +33,7 @@ import com.msmobile.usagesync.ui.theme.UsageSyncTheme
 @Composable
 fun Main(openApps: Boolean, onAppsOpened: () -> Unit, viewModel: MainViewModel = hiltViewModel()) {
     val start by viewModel.start.collectAsStateWithLifecycle()
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.onAppLeft() }
     UsageSyncTheme {
         Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
             start?.let { AppNavigation(it, openApps, onAppsOpened) }
