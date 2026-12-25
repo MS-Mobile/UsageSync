@@ -22,6 +22,7 @@ private val LightColorScheme = lightColorScheme(
     surfaceContainerLowest = Snow,
     surfaceContainerHigh = Snow,
     error = AlertLight,
+    onError = Snow,
     errorContainer = AlertTintLight,
     onErrorContainer = Ink,
 )
@@ -40,6 +41,7 @@ private val DarkColorScheme = darkColorScheme(
     surfaceContainerLowest = NightCard,
     surfaceContainerHigh = NightCard,
     error = AlertDark,
+    onError = Ink,
     errorContainer = AlertTintDark,
     onErrorContainer = Mist,
 )

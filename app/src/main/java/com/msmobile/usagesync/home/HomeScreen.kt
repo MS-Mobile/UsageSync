@@ -58,6 +58,7 @@ import com.msmobile.usagesync.today.TodayUiState
 import com.msmobile.usagesync.ui.theme.PreviewPhone
 import com.msmobile.usagesync.ui.theme.UsageSyncTheme
 import com.msmobile.usagesync.ui.theme.color
+import com.msmobile.usagesync.ui.views.FixButton
 import com.msmobile.usagesync.ui.views.SmallButton
 import com.msmobile.usagesync.util.SystemSettings
 
@@ -216,7 +217,7 @@ private fun NoticeCard(
             Icon(Icons.Rounded.ErrorOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error)
         }
         Text(text, modifier = Modifier.weight(1f))
-        action?.let { SmallButton(it, onAction) }
+        action?.let { if (isProblem) FixButton(it, onAction) else SmallButton(it, onAction) }
     }
 }
 
