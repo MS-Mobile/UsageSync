@@ -56,7 +56,7 @@ import com.msmobile.usagesync.onboarding.OnboardingViewModel.UiEvent
 import com.msmobile.usagesync.onboarding.OnboardingViewModel.UiEventState
 import com.msmobile.usagesync.onboarding.OnboardingViewModel.UiState
 import com.msmobile.usagesync.today.previewTodayUiState
-import com.msmobile.usagesync.ui.theme.PhoneAmber
+import com.msmobile.usagesync.ui.theme.PhoneOchre
 import com.msmobile.usagesync.ui.theme.PreviewPhone
 import com.msmobile.usagesync.ui.theme.Snow
 import com.msmobile.usagesync.ui.theme.TabletBlue
@@ -249,7 +249,7 @@ private fun UsageIllustration() {
 @Composable
 private fun DriveIllustration() {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Screen(PhoneAmber, Modifier.size(58.dp, 104.dp))
+        Screen(PhoneOchre, Modifier.size(58.dp, 104.dp))
         Icon(Icons.Rounded.SwapHoriz, contentDescription = null, modifier = Modifier.size(32.dp))
         Icon(Icons.Rounded.Folder, contentDescription = null, modifier = Modifier.size(84.dp))
         Icon(Icons.Rounded.SwapHoriz, contentDescription = null, modifier = Modifier.size(32.dp))
@@ -294,7 +294,7 @@ private fun WidgetIllustration() {
                 Text(previewTodayUiState.combined, fontSize = 38.sp, fontWeight = FontWeight.Bold)
             }
             Row(Modifier.fillMaxWidth().height(10.dp)) {
-                Box(Modifier.weight(0.5f).height(10.dp).background(PhoneAmber))
+                Box(Modifier.weight(0.5f).height(10.dp).background(PhoneOchre))
                 Box(Modifier.weight(0.09f).height(10.dp).background(MaterialTheme.colorScheme.onSurface))
                 Box(Modifier.weight(0.41f).height(10.dp).background(TabletBlue))
             }

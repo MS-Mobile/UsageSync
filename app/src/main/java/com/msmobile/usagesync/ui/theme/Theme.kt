@@ -44,7 +44,7 @@ private val DarkColorScheme = darkColorScheme(
     onErrorContainer = Mist,
 )
 
-/** Fixed colors on purpose: amber always means a phone and blue always means a tablet. */
+/** Fixed colors on purpose: ochre always means a phone and blue always means a tablet. */
 @Composable
 fun UsageSyncTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
     MaterialTheme(
@@ -54,17 +54,17 @@ fun UsageSyncTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composa
     )
 }
 
-private val topAppColors = listOf(ThirdGreen, FourthViolet, FifthRose)
+private val topAppColors = listOf(ThirdGreen, FourthViolet, FifthMauve)
 
 /** Color of the app at [rank], starting at 0. Apps after the top ones, and null, share a neutral color. */
 fun appColor(rank: Int?): Color = rank?.let(topAppColors::getOrNull) ?: OtherGray
 
 val DeviceAccent.color: Color
     get() = when (this) {
-        DeviceAccent.PHONE -> PhoneAmber
+        DeviceAccent.PHONE -> PhoneOchre
         DeviceAccent.TABLET -> TabletBlue
         DeviceAccent.THIRD -> ThirdGreen
         DeviceAccent.FOURTH -> FourthViolet
-        DeviceAccent.FIFTH -> FifthRose
+        DeviceAccent.FIFTH -> FifthMauve
         DeviceAccent.OTHER -> OtherGray
     }
