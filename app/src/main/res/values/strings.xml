@@ -41,6 +41,11 @@
     <string name="home_notice_drive">Connect Google Drive to add your other devices.</string>
     <string name="home_notice_first_sync">Drive connected. Looking for your other devices…</string>
     <string name="home_notice_other">Now install UsageSync on your other devices and use the same Google account.</string>
+    <string name="home_notice_full">Google Drive is full. Free up some space to keep your devices in sync.</string>
+    <string name="home_notice_update">Update UsageSync on this device to keep your devices in sync.</string>
+    <string name="home_notice_silent">%1$s hasn\'t synced since %2$s. Open UsageSync on it, or remove it in Settings.</string>
+    <string name="home_notice_silent_always">%1$s hasn\'t sent any data. Open UsageSync on it, or remove it in Settings.</string>
+    <string name="home_notice_background">Android is stopping UsageSync from updating in the background.</string>
     <string name="home_fix">Fix</string>
     <string name="home_connect">Connect</string>
     <string name="home_see_apps">See time per app</string>
@@ -79,7 +84,7 @@
 
     <string name="widget_description">Your screen time across devices</string>
     <string name="widget_today">Today</string>
-    <string name="widget_today_stale">Today · %1$s last sent %2$s</string>
+    <string name="widget_today_silent">Today · Open UsageSync on %1$s</string>
     <string name="widget_other_apps">Other apps</string>
     <string name="widget_usage">Allow usage access</string>
     <string name="widget_drive">Connect Google Drive</string>

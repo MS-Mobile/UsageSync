@@ -43,7 +43,7 @@ class DeviceAppsPreviewConfigProvider : PreviewParameterProvider<DeviceAppsPrevi
         DeviceAppsPreviewConfig("Other device", shared.copy(device = previewTodayUiState.devices.last())),
         DeviceAppsPreviewConfig(
             "No data",
-            UiState(previewTodayUiState.devices.last().copy(total = null, isStale = true), apps = emptyList()),
+            UiState(previewTodayUiState.devices.last().copy(total = null), apps = emptyList()),
         ),
         DeviceAppsPreviewConfig("All devices", shared.copy(device = null, combined = previewTodayUiState.combined)),
         DeviceAppsPreviewConfig(

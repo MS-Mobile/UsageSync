@@ -40,7 +40,7 @@ internal fun TotalsWidgetContent(state: TodayUiState, opacity: Int = 100) {
     val size = LocalSize.current
     val isLarge = size.height >= TotalsWidget.LARGE.height && size.width >= TotalsWidget.LARGE.width
     // A notice is something to fix, and Home is where the fix is.
-    val open = actionStartActivity(MainActivity.intent(LocalContext.current, openApps = noticeText(state.notice) == null))
+    val open = actionStartActivity(MainActivity.intent(LocalContext.current, openApps = state.notice == TodayUiState.Notice.NONE))
     Column(
         modifier = GlanceModifier.fillMaxSize().appWidgetBackground()
             .background(WidgetColors.background(opacity))
@@ -55,10 +55,10 @@ internal fun TotalsWidgetContent(state: TodayUiState, opacity: Int = 100) {
 
 @Composable
 private fun Total(state: TodayUiState, isLarge: Boolean) {
-    val stale = state.devices.firstOrNull { it.isStale }
+    val silent = state.devices.firstOrNull { state.notice == TodayUiState.Notice.SILENT_DEVICE && it.silence != null }
     Column {
-        if (isLarge && stale != null) {
-            Label(string(R.string.widget_today_stale, stale.name, stale.updatedAt), color = WidgetColors.alert)
+        if (isLarge && silent != null) {
+            Label(string(R.string.widget_today_silent, silent.name))
         } else {
             Label(string(R.string.widget_today))
         }
@@ -130,11 +130,14 @@ private fun Label(text: String, color: ColorProvider = WidgetColors.muted) =
 @Composable
 private fun string(@StringRes id: Int, vararg arguments: Any): String = LocalContext.current.getString(id, *arguments)
 
+/** What replaces the apps. A silent device is named above the total instead, so the apps stay. */
 @StringRes
 private fun noticeText(notice: TodayUiState.Notice): Int? = when (notice) {
-    TodayUiState.Notice.NONE -> null
+    TodayUiState.Notice.NONE, TodayUiState.Notice.SILENT_DEVICE -> null
     TodayUiState.Notice.USAGE_ACCESS -> R.string.widget_usage
     TodayUiState.Notice.CONNECT_DRIVE -> R.string.widget_drive
+    TodayUiState.Notice.UPDATE_REQUIRED -> R.string.status_update
+    TodayUiState.Notice.DRIVE_FULL -> R.string.status_full
     TodayUiState.Notice.FIRST_SYNC -> R.string.widget_first_sync
     TodayUiState.Notice.OTHER_DEVICE -> R.string.widget_other
 }

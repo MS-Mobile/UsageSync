@@ -82,6 +82,7 @@ fun HomeScreen(
         onOpenDevice = onOpenDevice,
         onOpenAllDevices = onOpenAllDevices,
         onOpenUsageAccess = settings::usageAccess,
+        onOpenBattery = settings::battery,
         onConnectDrive = connectDrive,
     )
 }
@@ -93,6 +94,7 @@ private fun HomeScreenContent(
     onOpenDevice: (String) -> Unit,
     onOpenAllDevices: () -> Unit,
     onOpenUsageAccess: () -> Unit,
+    onOpenBattery: () -> Unit,
     onConnectDrive: () -> Unit,
 ) {
     Scaffold(topBar = { TopBar(onOpenSettings) }) { padding ->
@@ -106,7 +108,10 @@ private fun HomeScreenContent(
             ) {
                 uiState.today?.let { today ->
                     Total(today)
-                    Notice(today.notice, onOpenUsageAccess, onConnectDrive)
+                    Notice(today, onOpenUsageAccess, onConnectDrive)
+                    if (uiState.isBackgroundBlocked) {
+                        NoticeCard(stringResource(R.string.home_notice_background), stringResource(R.string.home_fix), onOpenBattery)
+                    }
                     today.timeline?.let { Timeline(it, onOpenAllDevices) }
                     Devices(today.devices, onOpenDevice)
                 }
@@ -156,8 +161,8 @@ private fun Total(today: TodayUiState) {
 }
 
 @Composable
-private fun Notice(notice: TodayUiState.Notice, onOpenUsageAccess: () -> Unit, onConnectDrive: () -> Unit) {
-    when (notice) {
+private fun Notice(today: TodayUiState, onOpenUsageAccess: () -> Unit, onConnectDrive: () -> Unit) {
+    when (today.notice) {
         TodayUiState.Notice.NONE -> Unit
         TodayUiState.Notice.USAGE_ACCESS ->
             NoticeCard(stringResource(R.string.home_notice_usage), stringResource(R.string.home_fix), onOpenUsageAccess)
@@ -165,7 +170,21 @@ private fun Notice(notice: TodayUiState.Notice, onOpenUsageAccess: () -> Unit, o
             NoticeCard(stringResource(R.string.home_notice_drive), stringResource(R.string.home_connect), onConnectDrive)
         TodayUiState.Notice.FIRST_SYNC -> NoticeCard(stringResource(R.string.home_notice_first_sync), null) { }
         TodayUiState.Notice.OTHER_DEVICE -> NoticeCard(stringResource(R.string.home_notice_other), null) { }
+        TodayUiState.Notice.DRIVE_FULL -> NoticeCard(stringResource(R.string.home_notice_full), null) { }
+        TodayUiState.Notice.UPDATE_REQUIRED -> NoticeCard(stringResource(R.string.home_notice_update), null) { }
+        TodayUiState.Notice.SILENT_DEVICE -> today.devices.firstOrNull { it.silence != null }?.let { SilentDevice(it) }
     }
+}
+
+@Composable
+private fun SilentDevice(device: TodayUiState.DeviceRow) {
+    val since = device.silence?.since
+    val text = if (since == null) {
+        stringResource(R.string.home_notice_silent_always, device.name)
+    } else {
+        stringResource(R.string.home_notice_silent, device.name, since)
+    }
+    NoticeCard(text, null) { }
 }
 
 @Composable
@@ -255,10 +274,6 @@ private fun DeviceCard(device: TodayUiState.DeviceRow, onClick: () -> Unit, modi
             lineHeight = 32.sp,
             fontWeight = FontWeight.Bold,
         )
-        Caption(
-            stringResource(R.string.home_updated, device.updatedAt),
-            if (device.isStale) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 
@@ -288,5 +303,5 @@ private fun Card(content: @Composable () -> Unit) = Surface(
 @PreviewPhone
 @Composable
 internal fun HomeScreenPreview(@PreviewParameter(HomePreviewConfigProvider::class) config: HomePreviewConfig) {
-    UsageSyncTheme { HomeScreenContent(config.uiState, {}, {}, {}, {}, {}) }
+    UsageSyncTheme { HomeScreenContent(config.uiState, {}, {}, {}, {}, {}, {}) }
 }

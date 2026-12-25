@@ -21,9 +21,12 @@ data class TodayUiState(
         val name: String,
         val accent: DeviceAccent,
         val total: String?,
-        val updatedAt: String,
-        val isStale: Boolean,
+        /** Set only when the device has been silent for so long that it needs attention. */
+        val silence: Silence? = null,
     )
+
+    /** [since] is the last day it sent anything, or null when it never did. */
+    data class Silence(val since: String?)
 
     data class Timeline(
         val startLabel: String,
@@ -37,5 +40,8 @@ data class TodayUiState(
     /** Position and width as fractions of the timeline. */
     data class Span(val start: Float, val width: Float)
 
-    enum class Notice { NONE, USAGE_ACCESS, CONNECT_DRIVE, FIRST_SYNC, OTHER_DEVICE }
+    /** Only problems the user can do something about; the rest fix themselves and stay out of sight. */
+    enum class Notice {
+        NONE, USAGE_ACCESS, CONNECT_DRIVE, UPDATE_REQUIRED, DRIVE_FULL, FIRST_SYNC, OTHER_DEVICE, SILENT_DEVICE
+    }
 }

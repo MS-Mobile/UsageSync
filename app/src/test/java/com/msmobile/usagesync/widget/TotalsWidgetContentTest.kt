@@ -30,9 +30,12 @@ class TotalsWidgetContentTest {
         check(DpSize(110.dp, 60.dp), previewTodayUiState, listOf("3h 42m"), hidden = listOf("YouTube"))
 
     @Test
-    fun `a device that stopped sending is named`() {
-        val devices = previewTodayUiState.devices.map { it.copy(isStale = it.name == "Tablet") }
-        check(TotalsWidget.LARGE, previewTodayUiState.copy(devices = devices), listOf("Today · Tablet last sent 14:10"))
+    fun `a silent device is named and the apps stay`() {
+        val devices = previewTodayUiState.devices.map {
+            if (it.name == "Tablet") it.copy(silence = TodayUiState.Silence("20/12")) else it
+        }
+        val state = previewTodayUiState.copy(devices = devices, notice = TodayUiState.Notice.SILENT_DEVICE)
+        check(TotalsWidget.LARGE, state, listOf("Today · Open UsageSync on Tablet", "YouTube"))
     }
 
     @Test
@@ -40,6 +43,12 @@ class TotalsWidgetContentTest {
 
     @Test
     fun `Drive notice`() = checkNotice(TodayUiState.Notice.CONNECT_DRIVE, "Connect Google Drive")
+
+    @Test
+    fun `Drive full notice`() = checkNotice(TodayUiState.Notice.DRIVE_FULL, "Google Drive is full")
+
+    @Test
+    fun `update notice`() = checkNotice(TodayUiState.Notice.UPDATE_REQUIRED, "Update UsageSync on this device")
 
     @Test
     fun `first sync notice`() = checkNotice(TodayUiState.Notice.FIRST_SYNC, "First sync in progress…")

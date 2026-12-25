@@ -7,9 +7,7 @@ import com.msmobile.usagesync.sync.SyncStatus
 import com.msmobile.usagesync.totals.Interval
 import com.msmobile.usagesync.totals.TodaySummary
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 import java.time.ZoneOffset
@@ -25,14 +23,12 @@ class TodayUiStateMapperTest {
         assertEquals("1h 30m", state.combined)
         assertEquals("20m", state.shared)
         assertEquals("50m", state.devices[0].total)
-        assertEquals("03:20", state.devices[0].updatedAt)
-        assertEquals("03:05", state.devices[1].updatedAt)
         assertEquals(TodayUiState.Notice.NONE, state.notice)
     }
 
     @Test
-    fun `timeline runs from the first use until now`() {
-        val timeline = requireNotNull(map(summary(tabletUpdatedAt = now)).timeline)
+    fun `timeline runs from the first use until the last update`() {
+        val timeline = requireNotNull(map(summary(tabletUpdatedAt = now).copy(calculatedAt = now + 30 * minute)).timeline)
         assertEquals("01:40", timeline.startLabel)
         assertEquals("03:20", timeline.endLabel)
         assertEquals(listOf(TodayUiState.Span(0.4f, 0.5f)), timeline.lanes[0].spans)
@@ -41,9 +37,28 @@ class TodayUiStateMapperTest {
     }
 
     @Test
-    fun `other device is stale after an hour`() {
-        assertFalse(map(summary(tabletUpdatedAt = now - 60 * minute)).devices[1].isStale)
-        assertTrue(map(summary(tabletUpdatedAt = now - 61 * minute)).devices[1].isStale)
+    fun `another device is silent two days after its last update`() {
+        val limit = now - 2 * 24 * 60 * minute
+        assertNull(map(summary(tabletUpdatedAt = limit)).devices[1].silence)
+        val state = map(summary(tabletUpdatedAt = limit - minute))
+        assertEquals(TodayUiState.Silence("21/12"), state.devices[1].silence)
+        assertEquals(TodayUiState.Notice.SILENT_DEVICE, state.notice)
+        assertEquals(TodayUiState.Silence(null), map(summary(tabletUpdatedAt = 0)).devices[1].silence)
+    }
+
+    @Test
+    fun `being offline here does not make other devices silent`() {
+        val lastSyncAt = now - 5 * 24 * 60 * minute
+        val state = map(summary(tabletUpdatedAt = lastSyncAt).copy(lastSyncAt = lastSyncAt))
+        assertNull(state.devices[1].silence)
+        assertEquals(TodayUiState.Notice.NONE, state.notice)
+    }
+
+    @Test
+    fun `this device is never called silent`() {
+        val base = summary(tabletUpdatedAt = now)
+        val devices = base.devices.map { it.copy(device = it.device.copy(updatedAt = if (it.device.id == "aa") 0 else now)) }
+        assertNull(map(base.copy(devices = devices)).devices[0].silence)
     }
 
     @Test
@@ -58,6 +73,9 @@ class TodayUiStateMapperTest {
         assertEquals(TodayUiState.Notice.USAGE_ACCESS, map(noAccess).notice)
         assertEquals(TodayUiState.Notice.CONNECT_DRIVE, map(base.copy(syncStatus = SyncStatus.NEEDS_SIGN_IN)).notice)
         assertEquals(TodayUiState.Notice.CONNECT_DRIVE, map(base.copy(syncStatus = SyncStatus.NEVER)).notice)
+        assertEquals(TodayUiState.Notice.DRIVE_FULL, map(base.copy(syncStatus = SyncStatus.DRIVE_FULL)).notice)
+        assertEquals(TodayUiState.Notice.UPDATE_REQUIRED, map(base.copy(syncStatus = SyncStatus.UPDATE_REQUIRED)).notice)
+        assertEquals(TodayUiState.Notice.NONE, map(base.copy(syncStatus = SyncStatus.NETWORK_ERROR)).notice)
         val firstSync = base.copy(syncStatus = SyncStatus.FIRST_SYNC, devices = base.devices.take(1))
         assertEquals(TodayUiState.Notice.FIRST_SYNC, map(firstSync).notice)
         assertEquals(TodayUiState.Notice.OTHER_DEVICE, map(base.copy(devices = base.devices.take(1))).notice)
@@ -141,6 +159,7 @@ class TodayUiStateMapperTest {
             calculatedAt = now,
             hasUsageAccess = true,
             syncStatus = SyncStatus.OK,
+            lastSyncAt = now,
         )
     }
 }

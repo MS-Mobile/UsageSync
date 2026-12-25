@@ -14,6 +14,8 @@ data class TodaySummary(
     val calculatedAt: Long,
     val hasUsageAccess: Boolean,
     val syncStatus: SyncStatus,
+    /** When Drive was last read successfully. */
+    val lastSyncAt: Long? = null,
     val topApps: TopApps = TopApps(),
 ) {
     data class DeviceTotal(val device: Device, val total: Long, val usage: List<Interval>)
