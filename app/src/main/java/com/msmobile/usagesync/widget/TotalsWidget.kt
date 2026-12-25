@@ -9,13 +9,11 @@ import androidx.glance.GlanceId
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.provideContent
-import com.msmobile.usagesync.today.previewTodayUiState
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.flow.first
 
 class TotalsWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
-    override val previewSizeMode = SizeMode.Responsive(setOf(PREVIEW))
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val entryPoint = EntryPointAccessors.fromApplication(context, WidgetEntryPoint::class.java)
@@ -36,15 +34,8 @@ class TotalsWidget : GlanceAppWidget() {
         }
     }
 
-    /** Sample data, because the picker can show this before there is any real usage. */
-    override suspend fun providePreview(context: Context, widgetCategory: Int) =
-        provideContent { TotalsWidgetContent(previewTodayUiState) }
-
     companion object {
         /** From this size up there is room for the bar and the apps. */
         val LARGE = DpSize(200.dp, 140.dp)
-
-        /** About the default 4x2 cells. The minimum size, which is the default, would leave out the apps. */
-        private val PREVIEW = DpSize(300.dp, 160.dp)
     }
 }
