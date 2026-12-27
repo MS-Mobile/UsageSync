@@ -5,7 +5,11 @@ enum class UsageEventType {
     PAUSED,
     STOPPED,
 
-    /** Screen off, lock screen shown or shutdown. */
+    /** Screen off or shutdown. */
     CLOSE_ALL,
+
+    /** The lock screen appeared. */
+    LOCKED,
+    UNLOCKED,
     STARTUP,
 }

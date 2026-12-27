@@ -3,8 +3,10 @@ package com.msmobile.usagesync.usage
 import android.app.Application
 import com.msmobile.usagesync.storage.testStore
 import com.msmobile.usagesync.totals.Interval
+import com.msmobile.usagesync.usage.UsageEventType.LOCKED
 import com.msmobile.usagesync.usage.UsageEventType.PAUSED
 import com.msmobile.usagesync.usage.UsageEventType.RESUMED
+import com.msmobile.usagesync.usage.UsageEventType.UNLOCKED
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -80,9 +82,32 @@ class UsageCollectorTest {
         assertEquals(1L, store.state().dirtyFrom)
     }
 
+    @Test
+    fun `alarm is not usage when the device was locked days before the last run`() = runBlocking {
+        val day = 24 * 60 * 60 * 1000L
+        source.log += listOf(event(10, LOCKED), event(3 * day, RESUMED), event(3 * day + 5, PAUSED))
+        collector.collect("me", 3 * day + 10)
+        source.log += listOf(event(4 * day, RESUMED, CLOCK), event(4 * day + 500, PAUSED, CLOCK))
+        collector.collect("me", 4 * day + 1_000)
+        assertEquals(listOf(Session("a", 3 * day, 3 * day + 5)), store.sessions("me", Interval(0, 5 * day)))
+    }
+
+    @Test
+    fun `clock opened by the unlock is extended by later runs`() = runBlocking {
+        source.log += listOf(event(5, LOCKED), event(10, RESUMED, CLOCK), event(12, UNLOCKED))
+        collector.collect("me", 50)
+        source.log += event(90, PAUSED, CLOCK)
+        collector.collect("me", 100)
+        assertEquals(listOf(Session(CLOCK, 12, 90)), stored())
+    }
+
     private suspend fun stored() = store.sessions("me", Interval(0, 10_000))
 
-    private fun event(at: Long, type: UsageEventType) = UsageEvent(at, type, "a", "Main")
+    private fun event(at: Long, type: UsageEventType, app: String = "a") = UsageEvent(at, type, app, "Main")
+
+    private companion object {
+        const val CLOCK = "com.android.deskclock"
+    }
 
     private class FakeSource : UsageEventSource {
         val log = mutableListOf<UsageEvent>()

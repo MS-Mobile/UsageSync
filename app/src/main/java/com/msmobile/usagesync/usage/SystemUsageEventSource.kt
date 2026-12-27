@@ -57,9 +57,10 @@ class SystemUsageEventSource @Inject constructor(
         UsageEvents.Event.ACTIVITY_PAUSED -> UsageEventType.PAUSED
         UsageEvents.Event.ACTIVITY_STOPPED -> UsageEventType.STOPPED
         UsageEvents.Event.SCREEN_NON_INTERACTIVE,
-        UsageEvents.Event.KEYGUARD_SHOWN,
         UsageEvents.Event.DEVICE_SHUTDOWN,
         -> UsageEventType.CLOSE_ALL
+        UsageEvents.Event.KEYGUARD_SHOWN -> UsageEventType.LOCKED
+        UsageEvents.Event.KEYGUARD_HIDDEN -> UsageEventType.UNLOCKED
         UsageEvents.Event.DEVICE_STARTUP -> UsageEventType.STARTUP
         else -> null
     }
