@@ -1,10 +1,12 @@
 package com.msmobile.usagesync.usage
 
 import com.msmobile.usagesync.usage.UsageEventType.CLOSE_ALL
+import com.msmobile.usagesync.usage.UsageEventType.LOCKED
 import com.msmobile.usagesync.usage.UsageEventType.PAUSED
 import com.msmobile.usagesync.usage.UsageEventType.RESUMED
 import com.msmobile.usagesync.usage.UsageEventType.STARTUP
 import com.msmobile.usagesync.usage.UsageEventType.STOPPED
+import com.msmobile.usagesync.usage.UsageEventType.UNLOCKED
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -63,9 +65,43 @@ class SessionBuilderTest {
         event(5, PAUSED, "a"), event(10, RESUMED, "launcher"), event(20, PAUSED, "launcher"),
     )
 
+    @Test
+    fun `alarm ringing on the lock screen is not usage`() = assertSessions(
+        emptyList(),
+        event(5, LOCKED), event(10, RESUMED, CLOCK, "Alarm"), event(40, PAUSED, CLOCK, "Alarm"), event(41, STOPPED, CLOCK, "Alarm"),
+    )
+
+    @Test
+    fun `clock counts while unlocked`() = assertSessions(
+        listOf(Session(CLOCK, 10, 20)),
+        event(5, LOCKED), event(8, UNLOCKED), event(10, RESUMED, CLOCK), event(20, LOCKED), event(21, PAUSED, CLOCK),
+    )
+
+    @Test
+    fun `clock showing at the unlock counts from there`() = assertSessions(
+        listOf(Session(CLOCK, 12, 30)),
+        event(5, LOCKED), event(10, RESUMED, CLOCK), event(12, UNLOCKED), event(30, PAUSED, CLOCK),
+    )
+
+    @Test
+    fun `alarm that ended with the screen off does not start at the unlock`() = assertSessions(
+        emptyList(),
+        event(5, LOCKED), event(10, RESUMED, CLOCK), event(20, CLOSE_ALL), event(30, UNLOCKED),
+    )
+
+    @Test
+    fun `other apps count on the lock screen`() = assertSessions(
+        listOf(Session("camera", 10, 20)),
+        event(5, LOCKED), event(10, RESUMED, "camera"), event(20, PAUSED, "camera"),
+    )
+
     private fun assertSessions(expected: List<Session>, vararg events: UsageEvent) =
         assertEquals(expected, SessionBuilder().build(events.toList(), now = 1_000, ignoredApps = setOf("launcher")))
 
     private fun event(at: Long, type: UsageEventType, app: String = "android", activity: String = "Main") =
         UsageEvent(at, type, app, activity)
+
+    private companion object {
+        const val CLOCK = "com.android.deskclock"
+    }
 }

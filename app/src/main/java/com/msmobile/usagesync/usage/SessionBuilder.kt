@@ -2,7 +2,10 @@ package com.msmobile.usagesync.usage
 
 import javax.inject.Inject
 
-/** Pairs usage events, ordered by time, into sessions. */
+/**
+ * Pairs usage events, ordered by time, into sessions. [CLOCK_APPS] only count while the device is unlocked, because a
+ * ringing alarm fills the lock screen with nobody using the device.
+ */
 class SessionBuilder @Inject constructor() {
     fun build(events: List<UsageEvent>, now: Long, ignoredApps: Set<String>): List<Session> {
         val run = Run()
@@ -18,12 +21,13 @@ class SessionBuilder @Inject constructor() {
         /** Activities already paused whose STOPPED event has not arrived yet. */
         private val pendingStops = mutableMapOf<Pair<String, String>, Int>()
         private var previousTimestamp = 0L
+        private var locked = false
 
         fun accept(event: UsageEvent) {
             val key = event.app to event.activity
             when (event.type) {
                 UsageEventType.RESUMED -> {
-                    startByApp.getOrPut(event.app) { event.timestamp }
+                    if (!locked || event.app !in CLOCK_APPS) open(event.app, event.timestamp)
                     resumedByApp.getOrPut(event.app) { mutableSetOf() } += event.activity
                 }
                 UsageEventType.PAUSED -> {
@@ -35,6 +39,14 @@ class SessionBuilder @Inject constructor() {
                     if (pending > 0) pendingStops[key] = pending - 1 else leave(event)
                 }
                 UsageEventType.CLOSE_ALL -> closeAll(event.timestamp)
+                UsageEventType.LOCKED -> {
+                    locked = true
+                    closeAll(event.timestamp)
+                }
+                UsageEventType.UNLOCKED -> {
+                    locked = false
+                    CLOCK_APPS.filter { it in resumedByApp }.forEach { open(it, event.timestamp) }
+                }
                 UsageEventType.STARTUP -> {
                     closeAll(previousTimestamp)
                     pendingStops.clear()
@@ -48,13 +60,17 @@ class SessionBuilder @Inject constructor() {
             return sessions
         }
 
+        private fun open(app: String, at: Long) {
+            startByApp.putIfAbsent(app, at)
+        }
+
         private fun leave(event: UsageEvent) {
             val resumed = resumedByApp[event.app] ?: return
             resumed -= event.activity
             if (resumed.isEmpty()) close(event.app, event.timestamp)
         }
 
-        private fun closeAll(at: Long) = startByApp.keys.toList().forEach { close(it, at) }
+        private fun closeAll(at: Long) = resumedByApp.keys.toList().forEach { close(it, at) }
 
         private fun close(app: String, at: Long) {
             resumedByApp -= app
@@ -64,5 +80,14 @@ class SessionBuilder @Inject constructor() {
         private fun add(session: Session) {
             if (session.end > session.start) sessions += session
         }
+    }
+
+    private companion object {
+        /** Xiaomi and AOSP, Samsung, Google. */
+        val CLOCK_APPS = setOf(
+            "com.android.deskclock",
+            "com.sec.android.app.clockpackage",
+            "com.google.android.deskclock",
+        )
     }
 }

@@ -70,12 +70,14 @@ Events used:
 - `ACTIVITY_RESUMED` opens an activity.
 - `ACTIVITY_PAUSED` and `ACTIVITY_STOPPED` close it.
 - `SCREEN_NON_INTERACTIVE`, `KEYGUARD_SHOWN` and `DEVICE_SHUTDOWN` close everything open.
+- `KEYGUARD_SHOWN` and `KEYGUARD_HIDDEN` also tell whether the device is locked.
 - `DEVICE_STARTUP` closes anything still open at the last event before it, covering a crash or empty battery.
 
 Rules:
 
 - An app's session lasts while at least one of its activities is resumed.
 - The launcher, system UI, built-in apps without a launcher icon and Xiaomi's Security are ignored.
+- Clock apps only count while the device is unlocked, because a ringing alarm fills the lock screen by itself. If the alarm is still showing at the unlock, counting starts there. Each run also reads events from before its start, up to a week back, to know whether the device was locked.
 - A session still open during a run is saved up to the current time and marked open. The next run extends it.
 - Each run starts from the oldest open session, or from the last processed event if none is open. It replaces the sessions from that point in one transaction, so repeating a run gives the same result.
 - If Android returns no data because the device has not been unlocked since boot, the run changes nothing and does not move its position.
