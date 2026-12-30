@@ -30,10 +30,18 @@ class AppUsageRepository @Inject constructor(
         val usage = usage(deviceIds)
         TopApps(
             apps = usage.take(count).map { (app, intervals) ->
-                TopApps.AppTime(name(app, syncedNames), intervals.sumOf { it.length })
+                TopApps.AppTime(app, name(app, syncedNames), intervals.sumOf { it.length })
             },
             otherTime = merger.union(usage.drop(count).flatMap { it.second }).sumOf { it.length },
         )
+    }
+
+    /** What was used on one device, in the order it was opened. */
+    suspend fun slices(deviceId: String): List<AppSlice> = withContext(dispatcherProvider.io) {
+        val syncedNames = store.appNames()
+        usage(listOf(deviceId))
+            .flatMap { (app, intervals) -> intervals.map { AppSlice(app, name(app, syncedNames), it) } }
+            .sortedBy { it.interval.start }
     }
 
     private suspend fun usage(deviceIds: List<String>): List<Pair<String, List<Interval>>> {

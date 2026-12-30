@@ -47,6 +47,12 @@
     <string name="home_fix">Corrigir</string>
     <string name="home_connect">Conectar</string>
     <string name="home_see_apps">Ver tempo por app</string>
+    <string name="home_all_apps">Ver todos os apps</string>
+    <string name="home_slice_hint">Toque num trecho para ver o app e o horário</string>
+    <string name="home_slice_pick">Escolher um trecho</string>
+    <string name="home_slice_range">%1$s às %2$s</string>
+    <string name="home_slice_previous">Trecho anterior</string>
+    <string name="home_slice_next">Próximo trecho</string>
 
     <string name="apps_all_devices">Todos os aparelhos</string>
     <string name="apps_empty">Nenhum app usado hoje ainda.</string>

@@ -1,5 +1,6 @@
 package com.msmobile.usagesync.totals
 
+import com.msmobile.usagesync.apps.AppSlice
 import com.msmobile.usagesync.apps.TopApps
 import com.msmobile.usagesync.device.Device
 import com.msmobile.usagesync.sync.SyncStatus
@@ -18,5 +19,11 @@ data class TodaySummary(
     val lastSyncAt: Long? = null,
     val topApps: TopApps = TopApps(),
 ) {
-    data class DeviceTotal(val device: Device, val total: Long, val usage: List<Interval>)
+    /** [usage] is when the device was in use, [slices] the same time split by app. */
+    data class DeviceTotal(
+        val device: Device,
+        val total: Long,
+        val usage: List<Interval>,
+        val slices: List<AppSlice> = emptyList(),
+    )
 }

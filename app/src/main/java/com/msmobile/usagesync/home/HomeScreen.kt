@@ -1,18 +1,20 @@
 package com.msmobile.usagesync.home
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -21,8 +23,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.Smartphone
+import androidx.compose.material.icons.rounded.TabletAndroid
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -35,29 +40,43 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.msmobile.usagesync.R
+import com.msmobile.usagesync.device.DeviceKind
 import com.msmobile.usagesync.drive.rememberDriveConnect
+import com.msmobile.usagesync.home.HomeViewModel.SelectedSlice
 import com.msmobile.usagesync.home.HomeViewModel.UiEvent
 import com.msmobile.usagesync.home.HomeViewModel.UiState
 import com.msmobile.usagesync.today.TodayUiState
 import com.msmobile.usagesync.ui.theme.PreviewPhone
 import com.msmobile.usagesync.ui.theme.UsageSyncTheme
-import com.msmobile.usagesync.ui.theme.color
+import com.msmobile.usagesync.ui.theme.appColor
 import com.msmobile.usagesync.ui.views.FixButton
 import com.msmobile.usagesync.ui.views.SmallButton
 import com.msmobile.usagesync.util.SystemSettings
@@ -80,6 +99,7 @@ fun HomeScreen(
     }
     HomeScreenContent(
         uiState = uiState,
+        onEvent = viewModel::onEvent,
         onOpenSettings = onOpenSettings,
         onOpenDevice = onOpenDevice,
         onOpenAllDevices = onOpenAllDevices,
@@ -92,6 +112,7 @@ fun HomeScreen(
 @Composable
 private fun HomeScreenContent(
     uiState: UiState,
+    onEvent: (UiEvent) -> Unit,
     onOpenSettings: () -> Unit,
     onOpenDevice: (String) -> Unit,
     onOpenAllDevices: () -> Unit,
@@ -119,7 +140,7 @@ private fun HomeScreenContent(
                             onAction = onOpenBattery,
                         )
                     }
-                    today.timeline?.let { Timeline(it, onOpenAllDevices) }
+                    today.timeline?.let { Timeline(it, today.topApps, uiState.selected, onEvent, onOpenAllDevices) }
                     Devices(today.devices, onOpenDevice)
                 }
             }
@@ -222,48 +243,178 @@ private fun NoticeCard(
 }
 
 @Composable
-private fun Timeline(timeline: TodayUiState.Timeline, onClick: () -> Unit) = Card {
-    val seeApps = stringResource(R.string.home_see_apps)
-    Column(
-        modifier = Modifier.clickable(onClickLabel = seeApps, role = Role.Button, onClick = onClick).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        timeline.lanes.forEachIndexed { index, lane ->
-            LaneRow(lane.name, lane.accent.color, lane.spans, showChevron = index == 0)
+private fun Timeline(
+    timeline: TodayUiState.Timeline,
+    topApps: List<TodayUiState.AppShare>,
+    selected: SelectedSlice?,
+    onEvent: (UiEvent) -> Unit,
+    onOpenAllDevices: () -> Unit,
+) = Card {
+    Column {
+        Column(
+            modifier = Modifier.padding(start = 20.dp, top = 20.dp, end = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            timeline.lanes.forEach { lane ->
+                LaneRow(
+                    lane = lane,
+                    selected = selected?.takeIf { it.deviceId == lane.deviceId }?.slice,
+                    isDimmed = selected != null,
+                    onTap = { onEvent(UiEvent.TimelineTapped(lane.deviceId, it)) },
+                )
+            }
+            if (timeline.shared.isNotEmpty()) SharedRow(timeline.shared)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Caption(timeline.startLabel)
+                Caption(timeline.endLabel)
+            }
+            SliceDetail(selected?.slice, onEvent)
+            Legend(topApps)
         }
-        if (timeline.shared.isNotEmpty()) {
-            LaneRow(stringResource(R.string.home_both), MaterialTheme.colorScheme.onSurface, timeline.shared)
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Caption(timeline.startLabel)
-            Caption(timeline.endLabel)
-        }
+        AllApps(onOpenAllDevices)
     }
 }
 
 @Composable
 private fun LaneRow(
-    name: String,
-    color: Color,
-    spans: List<TodayUiState.Span>,
-    showChevron: Boolean = false,
+    lane: TodayUiState.Lane,
+    selected: TodayUiState.Slice?,
+    isDimmed: Boolean,
+    onTap: (Float) -> Unit,
 ) = Column {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Caption(name, modifier = Modifier.weight(1f))
-        // The card's click label already says what a tap does.
-        if (showChevron) Chevron(contentDescription = null)
-    }
-    BoxWithConstraints(
-        Modifier.fillMaxWidth().height(20.dp).clip(RoundedCornerShape(6.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant),
+    val pick = stringResource(R.string.home_slice_pick)
+    val currentOnTap by rememberUpdatedState(onTap)
+    Caption(lane.name)
+    // Taller than the bar, so it is easy to tap.
+    Box(
+        modifier = Modifier.fillMaxWidth().height(44.dp)
+            .pointerInput(Unit) { detectTapGestures { currentOnTap(it.x / size.width) } }
+            .semantics {
+                contentDescription = lane.name
+                role = Role.Button
+                onClick(pick) {
+                    currentOnTap(0f)
+                    true
+                }
+            },
+        contentAlignment = Alignment.Center,
     ) {
-        spans.forEach {
-            Box(
-                Modifier.offset(x = maxWidth * it.start).width((maxWidth * it.width).coerceAtLeast(1.dp))
-                    .fillMaxHeight().background(color),
-            )
+        Bar(height = 28.dp) {
+            lane.slices.forEach {
+                val isFaded = isDimmed && it != selected
+                drawSpan(it.span, appColor(it.rank), minWidth = 1.dp, alpha = if (isFaded) 0.3f else 1f)
+            }
+            // Again on top, and wide enough to be seen.
+            selected?.let { drawSpan(it.span, appColor(it.rank), minWidth = 4.dp) }
         }
     }
+}
+
+@Composable
+private fun SharedRow(spans: List<TodayUiState.Span>) = Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    val color = MaterialTheme.colorScheme.onSurface
+    Caption(stringResource(R.string.home_both))
+    Bar(height = 12.dp) { spans.forEach { drawSpan(it, color, minWidth = 1.dp) } }
+}
+
+@Composable
+private fun Bar(height: Dp, onDraw: DrawScope.() -> Unit) = Canvas(
+    modifier = Modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(6.dp))
+        .background(MaterialTheme.colorScheme.surfaceVariant),
+    onDraw = onDraw,
+)
+
+private fun DrawScope.drawSpan(span: TodayUiState.Span, color: Color, minWidth: Dp, alpha: Float = 1f) = drawRect(
+    color = color,
+    topLeft = Offset(size.width * span.start, 0f),
+    size = Size((size.width * span.width).coerceAtLeast(minWidth.toPx()), size.height),
+    alpha = alpha,
+)
+
+/** What was used in the selected slice and when, or how to select one. */
+@Composable
+private fun SliceDetail(slice: TodayUiState.Slice?, onEvent: (UiEvent) -> Unit) = Row(
+    modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp)
+        .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(14.dp)),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    if (slice == null) {
+        Text(
+            stringResource(R.string.home_slice_hint),
+            fontSize = 14.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+        )
+        return@Row
+    }
+    IconButton(onClick = { onEvent(UiEvent.PreviousSlice) }) {
+        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, stringResource(R.string.home_slice_previous))
+    }
+    Column(Modifier.weight(1f).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AppDot(slice.rank)
+            Text(
+                slice.name,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Text(slice.time, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        }
+        Caption(stringResource(R.string.home_slice_range, slice.startLabel, slice.endLabel))
+    }
+    IconButton(onClick = { onEvent(UiEvent.NextSlice) }) {
+        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, stringResource(R.string.home_slice_next))
+    }
+}
+
+/** The same apps and colors as the widget. */
+@Composable
+private fun Legend(apps: List<TodayUiState.AppShare>) = Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    apps.chunked(2).forEach { pair ->
+        Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+            pair.forEach { LegendItem(it, Modifier.weight(1f)) }
+            if (pair.size == 1) Spacer(Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun LegendItem(app: TodayUiState.AppShare, modifier: Modifier) = Row(
+    modifier = modifier.semantics(mergeDescendants = true) { },
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
+) {
+    AppDot(app.rank)
+    Text(
+        app.name ?: stringResource(R.string.widget_other_apps),
+        fontSize = 14.sp,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.weight(1f),
+    )
+    Text(app.time, fontSize = 14.sp)
+}
+
+@Composable
+private fun AppDot(rank: Int?) = Box(Modifier.size(11.dp).background(appColor(rank), RoundedCornerShape(4.dp)))
+
+@Composable
+private fun AllApps(onClick: () -> Unit) = Row(
+    modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)
+        .padding(horizontal = 20.dp, vertical = 16.dp),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    Text(
+        stringResource(R.string.home_all_apps),
+        fontSize = 15.sp,
+        fontWeight = FontWeight.Bold,
+        modifier = Modifier.weight(1f),
+    )
+    Chevron(contentDescription = null)
 }
 
 @Composable
@@ -286,7 +437,12 @@ private fun DeviceCard(device: TodayUiState.DeviceRow, onClick: () -> Unit, modi
 ) {
     Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.size(11.dp).background(device.accent.color, RoundedCornerShape(4.dp)))
+            Icon(
+                if (device.kind == DeviceKind.PHONE) Icons.Rounded.Smartphone else Icons.Rounded.TabletAndroid,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp),
+            )
             Text(device.name, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             Chevron(contentDescription = stringResource(R.string.home_see_apps))
         }
@@ -328,5 +484,5 @@ private fun Card(
 @PreviewPhone
 @Composable
 internal fun HomeScreenPreview(@PreviewParameter(HomePreviewConfigProvider::class) config: HomePreviewConfig) {
-    UsageSyncTheme { HomeScreenContent(config.uiState, {}, {}, {}, {}, {}, {}) }
+    UsageSyncTheme { HomeScreenContent(config.uiState, {}, {}, {}, {}, {}, {}, {}) }
 }

@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -31,7 +31,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
@@ -48,7 +47,6 @@ import com.msmobile.usagesync.apps.DeviceAppsViewModel.UiState
 import com.msmobile.usagesync.ui.theme.PreviewPhone
 import com.msmobile.usagesync.ui.theme.UsageSyncTheme
 import com.msmobile.usagesync.ui.theme.appColor
-import com.msmobile.usagesync.ui.theme.color
 
 @Composable
 fun DeviceAppsScreen(
@@ -93,9 +91,7 @@ private fun DeviceAppsScreenContent(uiState: UiState, onNavigateUp: () -> Unit) 
                 if (apps.isEmpty() && total != null) {
                     item { Text(stringResource(R.string.apps_empty), color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
-                itemsIndexed(apps, key = { _, row -> row.app }) { rank, row ->
-                    AppLine(row, device?.accent?.color ?: appColor(rank))
-                }
+                items(apps, key = { it.app }) { AppLine(it) }
             }
         }
     }
@@ -113,7 +109,7 @@ private fun Total(total: String?) = Column(Modifier.padding(bottom = 12.dp)) {
 }
 
 @Composable
-private fun AppLine(row: AppRow, color: Color) = Row(
+private fun AppLine(row: AppRow) = Row(
     modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) { },
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -126,7 +122,7 @@ private fun AppLine(row: AppRow, color: Color) = Row(
         }
         val shape = RoundedCornerShape(3.dp)
         Box(Modifier.fillMaxWidth().height(6.dp).clip(shape).background(MaterialTheme.colorScheme.surfaceVariant)) {
-            Box(Modifier.fillMaxWidth(row.share).fillMaxHeight().background(color, shape))
+            Box(Modifier.fillMaxWidth(row.share).fillMaxHeight().background(appColor(row.rank), shape))
         }
     }
 }

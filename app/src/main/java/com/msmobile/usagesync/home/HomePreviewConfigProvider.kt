@@ -1,8 +1,9 @@
 package com.msmobile.usagesync.home
 
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
-import com.msmobile.usagesync.today.DeviceAccent
+import com.msmobile.usagesync.device.DeviceKind
 import com.msmobile.usagesync.today.TodayUiState
+import com.msmobile.usagesync.today.previewSlice
 import com.msmobile.usagesync.today.previewTodayUiState
 
 internal class HomePreviewConfigProvider : PreviewParameterProvider<HomePreviewConfig> {
@@ -16,16 +17,16 @@ internal class HomePreviewConfigProvider : PreviewParameterProvider<HomePreviewC
 
     private val fiveDevices = previewTodayUiState.copy(
         devices = previewTodayUiState.devices + listOf(
-            extraDevice("cc", "Old phone", DeviceAccent.THIRD),
-            extraDevice("dd", "Work phone", DeviceAccent.FOURTH),
-            extraDevice("ee", "Kitchen tablet", DeviceAccent.FIFTH),
+            extraDevice("cc", "Old phone", DeviceKind.PHONE),
+            extraDevice("dd", "Work phone", DeviceKind.PHONE),
+            extraDevice("ee", "Kitchen tablet", DeviceKind.TABLET),
         ),
         timeline = previewTodayUiState.timeline?.let {
             it.copy(
                 lanes = it.lanes + listOf(
-                    TodayUiState.Lane("Old phone", DeviceAccent.THIRD, listOf(TodayUiState.Span(0.3f, 0.08f))),
-                    TodayUiState.Lane("Work phone", DeviceAccent.FOURTH, listOf(TodayUiState.Span(0.62f, 0.1f))),
-                    TodayUiState.Lane("Kitchen tablet", DeviceAccent.FIFTH, listOf(TodayUiState.Span(0.9f, 0.05f))),
+                    TodayUiState.Lane("cc", "Old phone", listOf(previewSlice("WhatsApp", 2, "09:20", "09:55", "24m", 0.3f, 0.08f))),
+                    TodayUiState.Lane("dd", "Work phone", listOf(previewSlice("Chrome", 1, "11:40", "12:23", "24m", 0.62f, 0.1f))),
+                    TodayUiState.Lane("ee", "Kitchen tablet", listOf(previewSlice("YouTube", 0, "13:41", "14:03", "24m", 0.9f, 0.05f))),
                 ),
             )
         },
@@ -81,10 +82,17 @@ internal class HomePreviewConfigProvider : PreviewParameterProvider<HomePreviewC
             "Background blocked",
             HomeViewModel.UiState(previewTodayUiState, isBackgroundBlocked = true),
         ),
+        HomePreviewConfig(
+            "Slice selected",
+            HomeViewModel.UiState(
+                previewTodayUiState,
+                selected = HomeViewModel.SelectedSlice("bb", requireNotNull(previewTodayUiState.timeline).lanes[1].slices[0]),
+            ),
+        ),
     )
 
-    private fun extraDevice(id: String, name: String, accent: DeviceAccent) =
-        TodayUiState.DeviceRow(id, name, accent, "24m")
+    private fun extraDevice(id: String, name: String, kind: DeviceKind) =
+        TodayUiState.DeviceRow(id, name, kind, "24m")
 
     override fun getDisplayName(index: Int): String = values.elementAt(index).configName
 }

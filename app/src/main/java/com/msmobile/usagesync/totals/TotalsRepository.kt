@@ -34,7 +34,14 @@ class TotalsRepository @Inject constructor(
         _today.value = TodaySummary(
             combined = totals.combined,
             overlap = totals.overlap,
-            devices = devices.map { TodaySummary.DeviceTotal(it, totals.perDevice.getValue(it.id), totals.usage.getValue(it.id)) },
+            devices = devices.map {
+                TodaySummary.DeviceTotal(
+                    device = it,
+                    total = totals.perDevice.getValue(it.id),
+                    usage = totals.usage.getValue(it.id),
+                    slices = appUsage.slices(it.id),
+                )
+            },
             shared = totals.shared,
             dayStart = day.start,
             calculatedAt = now,

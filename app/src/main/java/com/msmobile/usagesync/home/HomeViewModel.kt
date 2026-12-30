@@ -34,7 +34,8 @@ class HomeViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             totals.today.filterNotNull().collect { summary ->
-                _uiState.update { it.copy(today = mapper.map(summary, dateTimeProvider.zoneId())) }
+                val today = mapper.map(summary, dateTimeProvider.zoneId())
+                _uiState.update { it.copy(today = today, selected = it.selected?.updatedFrom(today)) }
             }
         }
     }
@@ -43,6 +44,9 @@ class HomeViewModel @Inject constructor(
         when (event) {
             UiEvent.Resumed -> onResumed()
             UiEvent.DriveConnected -> refresh()
+            is UiEvent.TimelineTapped -> onTimelineTapped(event.deviceId, event.position)
+            UiEvent.PreviousSlice -> moveSelection(-1)
+            UiEvent.NextSlice -> moveSelection(1)
         }
     }
 
@@ -60,6 +64,31 @@ class HomeViewModel @Inject constructor(
             if (gotAccess || needsRefresh(summary)) refresh()
         }
     }
+
+    /** Picks the nearest slice, because many are too thin to hit. */
+    private fun onTimelineTapped(deviceId: String, position: Float) {
+        val slices = _uiState.value.today?.slices(deviceId).orEmpty()
+        // Split screen can put two apps at the same place; the later one is drawn on top.
+        val nearest = slices.asReversed().minByOrNull { it.span.distanceTo(position) } ?: return
+        _uiState.update { it.copy(selected = SelectedSlice(deviceId, nearest)) }
+    }
+
+    private fun moveSelection(by: Int) = _uiState.update { state ->
+        val selected = state.selected ?: return@update state
+        val slices = state.today?.slices(selected.deviceId).orEmpty()
+        val slice = slices.getOrNull(slices.indexOf(selected.slice) + by) ?: return@update state
+        state.copy(selected = selected.copy(slice = slice))
+    }
+
+    /** The same slice in newer numbers, where it may have grown, or null when it is gone. */
+    private fun SelectedSlice.updatedFrom(today: TodayUiState): SelectedSlice? =
+        today.slices(deviceId).find { it.startedAt == slice.startedAt && it.name == slice.name }?.let { copy(slice = it) }
+
+    private fun TodayUiState.slices(deviceId: String): List<TodayUiState.Slice> =
+        timeline?.lanes?.find { it.deviceId == deviceId }?.slices.orEmpty()
+
+    private fun TodayUiState.Span.distanceTo(position: Float): Float =
+        maxOf(start - position, position - (start + width), 0f)
 
     private fun needsRefresh(summary: TodaySummary): Boolean {
         val collectedAt = summary.devices.first().device.updatedAt
@@ -84,10 +113,21 @@ class HomeViewModel @Inject constructor(
     sealed class UiEvent {
         data object Resumed : UiEvent()
         data object DriveConnected : UiEvent()
+
+        /** [position] is a fraction of the timeline, from 0 to 1. */
+        data class TimelineTapped(val deviceId: String, val position: Float) : UiEvent()
+        data object PreviousSlice : UiEvent()
+        data object NextSlice : UiEvent()
     }
 
     /** [isBackgroundBlocked] is set when updates stalled and Android's battery settings can explain it. */
-    data class UiState(val today: TodayUiState? = null, val isBackgroundBlocked: Boolean = false)
+    data class UiState(
+        val today: TodayUiState? = null,
+        val isBackgroundBlocked: Boolean = false,
+        val selected: SelectedSlice? = null,
+    )
+
+    data class SelectedSlice(val deviceId: String, val slice: TodayUiState.Slice)
 
     private companion object {
         const val HOUR = 60 * 60_000L

@@ -1,5 +1,6 @@
 package com.msmobile.usagesync.today
 
+import com.msmobile.usagesync.apps.AppSlice
 import com.msmobile.usagesync.apps.TopApps
 import com.msmobile.usagesync.device.Device
 import com.msmobile.usagesync.device.DeviceKind
@@ -31,8 +32,8 @@ class TodayUiStateMapperTest {
         val timeline = requireNotNull(map(summary(tabletUpdatedAt = now).copy(calculatedAt = now + 30 * minute)).timeline)
         assertEquals("01:40", timeline.startLabel)
         assertEquals("03:20", timeline.endLabel)
-        assertEquals(listOf(TodayUiState.Span(0.4f, 0.5f)), timeline.lanes[0].spans)
-        assertEquals(listOf(TodayUiState.Span(0f, 0.6f)), timeline.lanes[1].spans)
+        assertEquals(listOf(TodayUiState.Span(0.4f, 0.5f)), timeline.lanes[0].slices.map { it.span })
+        assertEquals(listOf(TodayUiState.Span(0f, 0.6f)), timeline.lanes[1].slices.map { it.span })
         assertEquals(listOf(TodayUiState.Span(0.4f, 0.2f)), timeline.shared)
     }
 
@@ -82,29 +83,30 @@ class TodayUiStateMapperTest {
     }
 
     @Test
-    fun `devices of the same kind get different colors`() {
+    fun `other devices are ordered by use, in the cards and the timeline`() {
         val base = summary(tabletUpdatedAt = now)
-        val phones = base.devices.map { it.copy(device = it.device.copy(kind = DeviceKind.PHONE)) }
-        assertEquals(
-            listOf(DeviceAccent.PHONE, DeviceAccent.THIRD),
-            map(base.copy(devices = phones)).devices.map { it.accent },
-        )
-    }
-
-    @Test
-    fun `other devices are ordered by use and keep their own colors`() {
-        val base = summary(tabletUpdatedAt = now)
-        val extra = (1..5).map {
+        val extra = (1..3).map {
             TodaySummary.DeviceTotal(Device("c$it", "Phone $it", DeviceKind.PHONE, now), it * minute, emptyList())
         }
         val state = map(base.copy(devices = base.devices + extra))
-        assertEquals(listOf("aa", "bb", "c5", "c4", "c3", "c2", "c1"), state.devices.map { it.id })
-        assertEquals(state.devices.map { it.accent }, requireNotNull(state.timeline).lanes.map { it.accent })
-        val accents = state.devices.associate { it.id to it.accent }
-        assertEquals(DeviceAccent.TABLET, accents["bb"])
+        assertEquals(listOf("aa", "bb", "c3", "c2", "c1"), state.devices.map { it.id })
+        assertEquals(state.devices.map { it.id }, requireNotNull(state.timeline).lanes.map { it.deviceId })
+    }
+
+    @Test
+    fun `slices carry the app, its rank and the exact time`() {
+        val top = TopApps(listOf(TopApps.AppTime("youtube", "YouTube", 60 * minute)), 50 * minute)
+        val lanes = requireNotNull(map(summary(tabletUpdatedAt = now).copy(topApps = top)).timeline).lanes
+        val start = dayStart + 100 * minute
         assertEquals(
-            listOf(DeviceAccent.THIRD, DeviceAccent.FOURTH, DeviceAccent.FIFTH, DeviceAccent.OTHER, DeviceAccent.OTHER),
-            (1..5).map { accents["c$it"] },
+            listOf(
+                TodayUiState.Slice("Chrome", null, start + 40 * minute, "02:20", "03:10", "50m", TodayUiState.Span(0.4f, 0.5f)),
+            ),
+            lanes[0].slices,
+        )
+        assertEquals(
+            listOf(TodayUiState.Slice("YouTube", 0, start, "01:40", "02:40", "1h 0m", TodayUiState.Span(0f, 0.6f))),
+            lanes[1].slices,
         )
     }
 
@@ -126,7 +128,10 @@ class TodayUiStateMapperTest {
 
     @Test
     fun `top apps come first and the rest share one entry`() {
-        val top = TopApps(listOf(TopApps.AppTime("YouTube", 60 * minute), TopApps.AppTime("Chrome", 30 * minute)), 10 * minute)
+        val top = TopApps(
+            listOf(TopApps.AppTime("youtube", "YouTube", 60 * minute), TopApps.AppTime("chrome", "Chrome", 30 * minute)),
+            otherTime = 10 * minute,
+        )
         val expected = listOf(
             TodayUiState.AppShare("YouTube", 0, "1h 0m", 0.6f),
             TodayUiState.AppShare("Chrome", 1, "30m", 0.3f),
@@ -148,11 +153,13 @@ class TodayUiStateMapperTest {
                     Device("aa", "Phone", DeviceKind.PHONE, now),
                     50 * minute,
                     listOf(Interval(start + 40 * minute, start + 90 * minute)),
+                    listOf(AppSlice("chrome", "Chrome", Interval(start + 40 * minute, start + 90 * minute))),
                 ),
                 TodaySummary.DeviceTotal(
                     Device("bb", "Tablet", DeviceKind.TABLET, tabletUpdatedAt),
                     60 * minute,
                     listOf(Interval(start, start + 60 * minute)),
+                    listOf(AppSlice("youtube", "YouTube", Interval(start, start + 60 * minute))),
                 ),
             ),
             dayStart = dayStart,

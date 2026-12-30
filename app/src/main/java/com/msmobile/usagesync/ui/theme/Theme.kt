@@ -6,7 +6,6 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import com.msmobile.usagesync.today.DeviceAccent
 
 private val LightColorScheme = lightColorScheme(
     primary = Ink,
@@ -46,7 +45,7 @@ private val DarkColorScheme = darkColorScheme(
     onErrorContainer = Mist,
 )
 
-/** Fixed colors on purpose: ochre always means a phone and blue always means a tablet. */
+/** Fixed colors on purpose, not taken from the wallpaper: a color always stands for the same app. */
 @Composable
 fun UsageSyncTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
     MaterialTheme(
@@ -56,17 +55,7 @@ fun UsageSyncTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composa
     )
 }
 
-private val topAppColors = listOf(ThirdGreen, FourthViolet, FifthMauve)
+private val topAppColors = listOf(AppGreen, AppViolet, AppMauve)
 
 /** Color of the app at [rank], starting at 0. Apps after the top ones, and null, share a neutral color. */
 fun appColor(rank: Int?): Color = rank?.let(topAppColors::getOrNull) ?: OtherGray
-
-val DeviceAccent.color: Color
-    get() = when (this) {
-        DeviceAccent.PHONE -> PhoneOchre
-        DeviceAccent.TABLET -> TabletBlue
-        DeviceAccent.THIRD -> ThirdGreen
-        DeviceAccent.FOURTH -> FourthViolet
-        DeviceAccent.FIFTH -> FifthMauve
-        DeviceAccent.OTHER -> OtherGray
-    }

@@ -1,5 +1,6 @@
 package com.msmobile.usagesync.home
 
+import com.msmobile.usagesync.apps.AppSlice
 import com.msmobile.usagesync.device.Device
 import com.msmobile.usagesync.device.DeviceChecks
 import com.msmobile.usagesync.device.DeviceKind
@@ -7,6 +8,7 @@ import com.msmobile.usagesync.home.HomeViewModel.UiEvent
 import com.msmobile.usagesync.refresh.Refresher
 import com.msmobile.usagesync.sync.SyncStatus
 import com.msmobile.usagesync.today.TodayUiStateMapper
+import com.msmobile.usagesync.totals.Interval
 import com.msmobile.usagesync.totals.TodaySummary
 import com.msmobile.usagesync.totals.TotalsRepository
 import com.msmobile.usagesync.util.DateTimeProvider
@@ -16,6 +18,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -101,6 +104,47 @@ class HomeViewModelTest {
         assertFalse(isBlocked(stalled.copy(hasUsageAccess = false), isBatteryUnrestricted = false))
     }
 
+    @Test
+    fun `tapping the timeline selects the nearest slice and the arrows stop at the ends`() {
+        val viewModel = createViewModel(stored = usedSummary(lastEnd = 100))
+        viewModel.onEvent(UiEvent.Resumed)
+        viewModel.onEvent(UiEvent.TimelineTapped("aa", 0.45f))
+        assertEquals("Maps", viewModel.selectedApp())
+        viewModel.onEvent(UiEvent.NextSlice)
+        assertEquals("Chrome", viewModel.selectedApp())
+        viewModel.onEvent(UiEvent.NextSlice)
+        assertEquals("Chrome", viewModel.selectedApp())
+        viewModel.onEvent(UiEvent.PreviousSlice)
+        viewModel.onEvent(UiEvent.PreviousSlice)
+        viewModel.onEvent(UiEvent.PreviousSlice)
+        assertEquals("YouTube", viewModel.selectedApp())
+    }
+
+    @Test
+    fun `the selection follows a slice that grows and goes away with it`() {
+        val today = MutableStateFlow<TodaySummary?>(usedSummary(lastEnd = 100))
+        val viewModel = createViewModel(stored = usedSummary(lastEnd = 100), today = today)
+        viewModel.onEvent(UiEvent.TimelineTapped("aa", 1f))
+        assertEquals("10m", viewModel.uiState.value.selected?.slice?.time)
+        today.value = usedSummary(lastEnd = 120)
+        assertEquals("30m", viewModel.uiState.value.selected?.slice?.time)
+        today.value = summary(collectedAt = now)
+        assertNull(viewModel.uiState.value.selected)
+    }
+
+    private fun HomeViewModel.selectedApp() = uiState.value.selected?.slice?.name
+
+    /** YouTube for 20 minutes, Maps for 10, then Chrome from minute 90 to [lastEnd]. */
+    private fun usedSummary(lastEnd: Int): TodaySummary {
+        val base = summary(collectedAt = dayStart + lastEnd * minute)
+        val slices = listOf(
+            AppSlice("youtube", "YouTube", Interval(dayStart, dayStart + 20 * minute)),
+            AppSlice("maps", "Maps", Interval(dayStart + 50 * minute, dayStart + 60 * minute)),
+            AppSlice("chrome", "Chrome", Interval(dayStart + 90 * minute, dayStart + lastEnd * minute)),
+        )
+        return base.copy(devices = base.devices.map { it.copy(usage = slices.map(AppSlice::interval), slices = slices) })
+    }
+
     private fun isBlocked(stored: TodaySummary, isBatteryUnrestricted: Boolean): Boolean {
         val viewModel = createViewModel(stored = stored, isBatteryUnrestricted = isBatteryUnrestricted)
         viewModel.onEvent(UiEvent.Resumed)
@@ -116,8 +160,8 @@ class HomeViewModelTest {
         shown: TodaySummary? = null,
         isBatteryUnrestricted: Boolean = true,
         running: CompletableDeferred<SyncStatus> = CompletableDeferred(SyncStatus.OK),
+        today: MutableStateFlow<TodaySummary?> = MutableStateFlow(shown),
     ): HomeViewModel {
-        val today = MutableStateFlow(shown)
         val totals = mock<TotalsRepository> {
             on { this.today } doReturn today
             onBlocking { reload() } doSuspendableAnswer { today.value = stored }
