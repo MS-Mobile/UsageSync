@@ -22,7 +22,7 @@ jobs:
       contents: write
     steps:
       - name: Checkout target branch
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.event.inputs.target_branch }}
           # PAT so the commit-back push re-triggers the PR Build check
