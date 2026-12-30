@@ -36,15 +36,15 @@ class DeviceAppsViewModel @AssistedInject constructor(
             totals.today.filterNotNull().collectLatest { summary ->
                 val today = mapper.map(summary, dateTimeProvider.zoneId())
                 _uiState.value = if (deviceId == null) {
-                    UiState(combined = today.combined, apps = rows(appUsage.today(today.devices.map { it.id })))
+                    UiState(combined = today.combined, apps = rows(appUsage.today(today.devices.map { it.id }), summary.topApps))
                 } else {
-                    UiState(today.devices.find { it.id == deviceId }, apps = rows(appUsage.today(listOf(deviceId))))
+                    UiState(today.devices.find { it.id == deviceId }, apps = rows(appUsage.today(listOf(deviceId)), summary.topApps))
                 }
             }
         }
     }
 
-    private fun rows(apps: List<AppUsage>): List<AppRow> {
+    private fun rows(apps: List<AppUsage>, top: TopApps): List<AppRow> {
         val longest = apps.maxOfOrNull { it.time }?.coerceAtLeast(1) ?: return emptyList()
         return apps.map {
             AppRow(
@@ -53,6 +53,7 @@ class DeviceAppsViewModel @AssistedInject constructor(
                 icon = it.icon,
                 time = appTimeText(it.time),
                 share = it.time.toFloat() / longest,
+                rank = top.rankOf(it.app),
             )
         }
     }
@@ -71,6 +72,13 @@ class DeviceAppsViewModel @AssistedInject constructor(
         val apps: List<AppRow>? = null,
     )
 
-    /** [share] compares the app with the most used one, from 0 to 1. */
-    data class AppRow(val app: String, val name: String, val icon: ImageBitmap?, val time: String, val share: Float)
+    /** [share] compares the app with the most used one, from 0 to 1. [rank] is its place on all devices together. */
+    data class AppRow(
+        val app: String,
+        val name: String,
+        val icon: ImageBitmap?,
+        val time: String,
+        val share: Float,
+        val rank: Int? = null,
+    )
 }

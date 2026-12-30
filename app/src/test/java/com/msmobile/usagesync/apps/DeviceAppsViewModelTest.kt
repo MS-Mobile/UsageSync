@@ -36,6 +36,7 @@ class DeviceAppsViewModelTest {
         assertEquals("Tablet", state.device?.name)
         assertEquals(listOf("1h 20m", "20m", "<1m"), state.apps?.map { it.time })
         assertEquals(listOf(1f, 0.25f), state.apps?.take(2)?.map { it.share })
+        assertEquals(listOf(1, 0, null), state.apps?.map { it.rank })
     }
 
     @Test
@@ -72,5 +73,6 @@ class DeviceAppsViewModelTest {
         calculatedAt = minute,
         hasUsageAccess = true,
         syncStatus = SyncStatus.OK,
+        topApps = TopApps(listOf(TopApps.AppTime("b", "Chrome", 90 * minute), TopApps.AppTime("a", "YouTube", 80 * minute))),
     )
 }

@@ -62,8 +62,27 @@ class AppUsageRepositoryTest {
         store.insert("aa", listOf(Session("youtube", day.start, day.start + 60), Session("maps", day.start + 60, day.start + 70)))
         store.insert("bb", listOf(Session("youtube", day.start + 40, day.start + 90), Session("camera", day.start + 65, day.start + 72)))
 
-        val expected = TopApps(listOf(TopApps.AppTime("youtube", 90)), otherTime = 12)
+        val expected = TopApps(listOf(TopApps.AppTime("youtube", "youtube", 90)), otherTime = 12)
         assertEquals(expected, createRepository().top(listOf("aa", "bb"), count = 1))
+    }
+
+    @Test
+    fun `slices follow the day in order and join repeated use of an app`() = runBlocking {
+        store.insert(
+            "aa",
+            listOf(
+                Session("maps", day.start + 60, day.start + 70),
+                Session("youtube", day.start + 10, day.start + 40),
+                Session("youtube", day.start + 40, day.start + 60),
+                Session("youtube", day.start + 80, day.start + 90),
+            ),
+        )
+        val expected = listOf(
+            AppSlice("youtube", "YouTube", Interval(day.start + 10, day.start + 60)),
+            AppSlice("maps", "maps", Interval(day.start + 60, day.start + 70)),
+            AppSlice("youtube", "YouTube", Interval(day.start + 80, day.start + 90)),
+        )
+        assertEquals(expected, createRepository(installed = "youtube" to "YouTube").slices("aa"))
     }
 
     private fun createRepository(installed: Pair<String, String>? = null): AppUsageRepository {

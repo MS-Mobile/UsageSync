@@ -1,5 +1,7 @@
 package com.msmobile.usagesync.today
 
+import com.msmobile.usagesync.device.DeviceKind
+
 /** Today's numbers, ready to draw in the app and the widget. */
 data class TodayUiState(
     val combined: String,
@@ -19,7 +21,7 @@ data class TodayUiState(
     data class DeviceRow(
         val id: String,
         val name: String,
-        val accent: DeviceAccent,
+        val kind: DeviceKind,
         val total: String?,
         /** Set only when the device has been silent for so long that it needs attention. */
         val silence: Silence? = null,
@@ -35,7 +37,18 @@ data class TodayUiState(
         val shared: List<Span>,
     )
 
-    data class Lane(val name: String, val accent: DeviceAccent, val spans: List<Span>)
+    data class Lane(val deviceId: String, val name: String, val slices: List<Slice>)
+
+    /** One period in one app. [rank] is null when the app is not among the top ones. */
+    data class Slice(
+        val name: String,
+        val rank: Int?,
+        val startedAt: Long,
+        val startLabel: String,
+        val endLabel: String,
+        val time: String,
+        val span: Span,
+    )
 
     /** Position and width as fractions of the timeline. */
     data class Span(val start: Float, val width: Float)

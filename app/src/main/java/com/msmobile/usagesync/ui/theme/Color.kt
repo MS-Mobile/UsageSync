@@ -22,9 +22,9 @@ val LogoAmber = Color(0xFFF2A33A)
  */
 val PhoneOchre = Color(0xFFBC8C3E)
 val TabletBlue = Color(0xFF3E7FC1)
-val ThirdGreen = Color(0xFF2B9B76)
-val FourthViolet = Color(0xFF7560C8)
-val FifthMauve = Color(0xFFC077A3)
+val AppGreen = Color(0xFF2B9B76)
+val AppViolet = Color(0xFF7560C8)
+val AppMauve = Color(0xFFC077A3)
 val OtherGray = Color(0xFF8A9BA5)
 
 val AlertLight = Color(0xFF8F5600)

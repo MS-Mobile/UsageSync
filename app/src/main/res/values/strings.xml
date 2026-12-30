@@ -49,6 +49,12 @@
     <string name="home_fix">Fix</string>
     <string name="home_connect">Connect</string>
     <string name="home_see_apps">See time per app</string>
+    <string name="home_all_apps">See all apps</string>
+    <string name="home_slice_hint">Tap a bar to see the app and the time</string>
+    <string name="home_slice_pick">Choose a period</string>
+    <string name="home_slice_range">%1$s to %2$s</string>
+    <string name="home_slice_previous">Previous period</string>
+    <string name="home_slice_next">Next period</string>
 
     <string name="apps_all_devices">All devices</string>
     <string name="apps_empty">No apps used yet today.</string>
