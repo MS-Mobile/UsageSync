@@ -25,3 +25,5 @@ updates:
     target-branch: "master"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 14
