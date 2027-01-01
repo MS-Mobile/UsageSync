@@ -17,4 +17,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "UsageSync"
-include(":app")
+include(":app", ":shared")

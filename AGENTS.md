@@ -16,13 +16,31 @@ Screen composable ──UiEvent──▶ ViewModel.onEvent()
 
 Reference implementation: `home/HomeViewModel.kt`, `home/HomeScreen.kt`.
 
+## Modules
+
+| Module | Contents |
+|---|---|
+| `:shared` | Kotlin Multiplatform for Android and the JVM: storage, sync, usage logic, and interfaces for what a platform provides |
+| `:app` | The Android app: screens, ViewModels, widget, and the Android implementations of those interfaces |
+
+- Shared code goes to `shared/src/jvmShared/kotlin/`. Both targets run on a JVM, so it can use `java.time`, OkHttp and
+  Dagger, but no Android API.
+- Logic that doesn't need Android belongs in `:shared`. A class in `:app` that implements a shared interface only
+  calls the system: if it decides, calculates or retries, that part moves to `:shared`.
+- Use an injected interface for what differs per platform. `expect`/`actual` is only for what that can't do, such as the
+  database constructor that Room generates.
+- Hilt is Android only. Bindings that every platform needs go to `SharedModule`, a plain Dagger module that
+  `ApplicationModule` includes.
+
 ## Package Structure
+
+Both modules use the same packages.
 
 ```
 com.msmobile.usagesync/
 ├── <feature>/      # One package per feature: Entity, Dao, Repository, ViewModel, Screen, PreviewConfigProvider
 ├── navigation/     # AppDestination — Navigation 3 keys for every screen
-├── di/             # Hilt modules (ApplicationModule)
+├── di/             # Dagger modules (SharedModule in :shared; ApplicationModule, BindingsModule in :app)
 ├── util/           # Injected providers (DispatcherProvider, DateTimeProvider, …) and helpers (StringResource)
 ├── extension/      # Kotlin extension functions
 └── ui/
@@ -108,7 +126,8 @@ In any class built by Hilt (ViewModel, repository, use case, …), use the injec
 | `Log.w()` | `logger.log()` |
 | `Dispatchers.IO` / `Dispatchers.Main` | `dispatcherProvider.io` / `dispatcherProvider.main` |
 
-All are `@Singleton`s declared in `util/`, provided in `di/ApplicationModule.kt`, taken via `@Inject constructor`.
+All are declared in `util/` of `:shared`, provided as `@Singleton`s in `SharedModule` and taken via
+`@Inject constructor`. `Logger` is an interface that each platform implements.
 
 ### Dependency injection
 Constructor injection everywhere. Classes you don't own (Room DAOs, platform services) are `@Provides`
@@ -118,7 +137,7 @@ functions in `di/`. Never instantiate a dependency inside the class that uses it
 
 ```bash
 ./gradlew assembleDebug                 # debug build (.debug applicationId suffix)
-./gradlew test                          # unit tests
+./gradlew test :shared:jvmTest          # unit tests; `test` alone skips :shared
 ./gradlew validateDebugScreenshotTest   # screenshot tests against committed references
 ./gradlew updateDebugScreenshotTest     # regenerate references after an intended UI change
 ./gradlew connectedAndroidTest          # instrumented tests (device required)
@@ -151,7 +170,8 @@ the PR that nothing was verified locally.
 
 ## Testing Conventions
 
-### Unit tests (`app/src/test/`)
+### Unit tests (`app/src/test/`, `shared/src/jvmTest/`)
+- Test a class in the module that contains it. Tests in `:shared` run without Robolectric.
 - Always `@get:Rule val mainDispatcherRule = MainDispatcherRule()`.
 - Build the subject in a `createViewModel(...)` factory. **All** mocks are created and stubbed inside it;
   tests steer behavior through factory parameters. No `whenever(...)` in `@Test` methods; never pass a

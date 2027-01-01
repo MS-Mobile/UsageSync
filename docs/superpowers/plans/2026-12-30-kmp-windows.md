@@ -460,7 +460,7 @@ In `:app`, add `implementation(project(":shared"))`, and remove the Room plugin,
 
 | To `SHARED` | Files |
 |---|---|
-| `apps/` | `AppCatalog`, `AppUsage`, `AppUsageRepository`, `TopApps` |
+| `apps/` | `AppCatalog`, `AppSlice`, `AppUsage`, `AppUsageRepository`, `TopApps` |
 | `device/` | `Device`, `DeviceChecks`, `DeviceIdentity`, `DeviceKind`, `OwnDevice` |
 | `drive/` | `AccessTokenProvider`, `DriveAuthException`, `DriveClient`, `DriveFile`, `DriveFullException`, `RestDriveClient` |
 | `refresh/` | `Refresher`, `RefreshPolicy`, `RefreshScheduler`, `WidgetUpdater` |
@@ -537,7 +537,7 @@ class ApplicationModule {
 }
 ```
 
-- [ ] **Step 6: Move the tests** to `shared/src/jvmTest/kotlin/PKG`: `AppUsageRepositoryTest`, `RestDriveClientTest`, `RefresherTest`, `RefreshPolicyTest`, `SessionStoreTest`, `FakeDrive`, `SyncCodecTest`, `SyncEngineTest`, `TodayUiStateMapperTest`, everything in `totals/`, `SessionBuilderTest`, `UsageCollectorTest`. Remove `@RunWith(RobolectricTestRunner::class)` and `@Config` from them. **Copy** `MainDispatcherRule` and `MockReferenceHolder`; the ViewModel tests still in `:app` need them until Task 5. `shared` gets its own `TestStore.kt`:
+- [ ] **Step 6: Move the tests** to `shared/src/jvmTest/kotlin/PKG`: `AppUsageRepositoryTest`, `OwnDeviceTest`, `RestDriveClientTest`, `RefresherTest`, `RefreshPolicyTest`, `SessionStoreTest`, `FakeDrive`, `SyncCodecTest`, `SyncEngineTest`, `TodayUiStateMapperTest`, everything in `totals/`, `SessionBuilderTest`, `UsageCollectorTest`. Remove `@RunWith(RobolectricTestRunner::class)` and `@Config` from them. **Copy** `MainDispatcherRule`; the ViewModel tests still in `:app` need it until Task 5. `shared` gets its own `TestStore.kt`:
 
 ```kotlin
 fun testStore(): SessionStore = SessionStore(
@@ -865,7 +865,7 @@ In `:app`:
 interface AndroidViewModels : ViewModels
 ```
 
-Move `MainViewModel`, `home/`, `settings/`, `onboarding/`, the rest of `apps/`, `ui/`, `navigation/` and `Main.kt`, with their tests to `jvmTest`. Delete the copies of `MainDispatcherRule` and `MockReferenceHolder` in `:app` when nothing there uses them. In the screens:
+Move `MainViewModel`, `home/`, `settings/`, `onboarding/`, the rest of `apps/`, `ui/`, `navigation/` and `Main.kt`, with their tests to `jvmTest`. Move `MockReferenceHolder` too, and delete the copy of `MainDispatcherRule` in `:app` when nothing there uses it. In the screens:
 
 | Today | Shared |
 |---|---|

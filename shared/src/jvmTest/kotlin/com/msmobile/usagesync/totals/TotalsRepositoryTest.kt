@@ -1,6 +1,5 @@
 package com.msmobile.usagesync.totals
 
-import android.app.Application
 import com.msmobile.usagesync.apps.AppCatalog
 import com.msmobile.usagesync.apps.AppUsageRepository
 import com.msmobile.usagesync.device.Device
@@ -15,17 +14,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import org.junit.runner.RunWith
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import java.time.Instant
 import java.time.ZoneId
 import java.util.Date
 
-@RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], application = Application::class)
 class TotalsRepositoryTest {
     private val minute = 60_000L
 

@@ -1,6 +1,7 @@
 package com.msmobile.usagesync.storage
 
-import androidx.room.withTransaction
+import androidx.room.immediateTransaction
+import androidx.room.useWriterConnection
 import com.msmobile.usagesync.device.Device
 import com.msmobile.usagesync.totals.Interval
 import com.msmobile.usagesync.usage.Session
@@ -18,7 +19,7 @@ class SessionStore @Inject constructor(private val database: AppDatabase) {
 
     suspend fun state(): AppState = dao.state() ?: AppState()
 
-    suspend fun updateState(transform: (AppState) -> AppState) = database.withTransaction {
+    suspend fun updateState(transform: (AppState) -> AppState) = transaction {
         dao.upsertState(transform(state()))
     }
 
@@ -44,7 +45,7 @@ class SessionStore @Inject constructor(private val database: AppDatabase) {
         sessions: List<Session>,
         ignoredApps: Set<String> = emptySet(),
         transform: (AppState) -> AppState,
-    ) = database.withTransaction {
+    ) = transaction {
         dao.deleteSessionsStartingIn(deviceId, from, Long.MAX_VALUE)
         insert(deviceId, sessions)
         val removedFrom = dao.earliestStartOf(deviceId, ignoredApps)
@@ -60,7 +61,7 @@ class SessionStore @Inject constructor(private val database: AppDatabase) {
         appNames: Map<String, String>,
         fileName: String,
         md5: String,
-    ) = database.withTransaction {
+    ) = transaction {
         dao.deleteSessionsStartingIn(deviceId, day.start, day.end)
         insert(deviceId, sessions)
         dao.upsertAppNames(appNames.map { (app, name) -> AppNameEntity(app, name) })
@@ -74,16 +75,20 @@ class SessionStore @Inject constructor(private val database: AppDatabase) {
 
     suspend fun devices(): List<Device> = dao.devices().map { Device(it.id, it.name, it.kind, it.updatedAt) }
 
-    suspend fun saveDevice(device: Device, fileName: String, md5: String) = database.withTransaction {
+    suspend fun saveDevice(device: Device, fileName: String, md5: String) = transaction {
         dao.upsertDevice(DeviceEntity(device.id, device.name, device.kind, device.updatedAt))
         dao.upsertRemoteFile(RemoteFileEntity(fileName, device.id, md5))
     }
 
-    suspend fun deleteDevice(deviceId: String) = database.withTransaction {
+    suspend fun deleteDevice(deviceId: String) = transaction {
         dao.deleteSessionsStartingIn(deviceId, Long.MIN_VALUE, Long.MAX_VALUE)
         dao.deleteRemoteFiles(deviceId)
         dao.deleteDevice(deviceId)
     }
+
+    /** All or nothing. */
+    private suspend fun <T> transaction(block: suspend () -> T): T =
+        database.useWriterConnection { connection -> connection.immediateTransaction { block() } }
 
     private fun SessionEntity.toSession() = Session(app, startMs, endMs, open)
 
