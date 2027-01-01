@@ -19,11 +19,11 @@ import kotlin.time.Duration.Companion.seconds
 class TotalsWidgetContentTest {
     @Test
     fun `large size shows the total, the top apps and the rest`() =
-        check(TotalsWidget.LARGE, previewTodayUiState, listOf("3h 42m", "Today", "YouTube", "1h 20m", "WhatsApp", "Other apps"))
+        check(LARGE_WIDGET, previewTodayUiState, listOf("3h 42m", "Today", "YouTube", "1h 20m", "WhatsApp", "Other apps"))
 
     @Test
     fun `an odd number of apps still fits the two columns`() =
-        check(TotalsWidget.LARGE, previewTodayUiState.copy(topApps = previewTodayUiState.topApps.take(1)), listOf("YouTube"))
+        check(LARGE_WIDGET, previewTodayUiState.copy(topApps = previewTodayUiState.topApps.take(1)), listOf("YouTube"))
 
     @Test
     fun `small size shows only the combined total`() =
@@ -35,7 +35,7 @@ class TotalsWidgetContentTest {
             if (it.name == "Tablet") it.copy(silence = TodayUiState.Silence("20/12")) else it
         }
         val state = previewTodayUiState.copy(devices = devices, notice = TodayUiState.Notice.SILENT_DEVICE)
-        check(TotalsWidget.LARGE, state, listOf("Today · Open UsageSync on Tablet", "YouTube"))
+        check(LARGE_WIDGET, state, listOf("Today · Open UsageSync on Tablet", "YouTube"))
     }
 
     @Test
@@ -57,14 +57,14 @@ class TotalsWidgetContentTest {
     fun `other device notice`() = checkNotice(TodayUiState.Notice.OTHER_DEVICE, "Set up your other device")
 
     private fun checkNotice(notice: TodayUiState.Notice, text: String) =
-        check(TotalsWidget.LARGE, previewTodayUiState.copy(notice = notice), listOf("3h 42m", text))
+        check(LARGE_WIDGET, previewTodayUiState.copy(notice = notice), listOf("3h 42m", text))
 
     private fun check(size: DpSize, state: TodayUiState, shown: List<String>, hidden: List<String> = emptyList()) =
         // The first test also loads Robolectric, which can take longer than the default timeout on a busy machine.
         runGlanceAppWidgetUnitTest(timeout = 30.seconds) {
             setContext(RuntimeEnvironment.getApplication())
             setAppWidgetSize(size)
-            provideComposable { TotalsWidgetContent(state) }
+            provideComposable { GlanceTotalsWidget(state) }
             shown.forEach { onNode(hasText(it)).assertExists() }
             hidden.forEach { onNode(hasText(it)).assertDoesNotExist() }
         }

@@ -604,7 +604,7 @@ compose.resources {
 }
 ```
 
-- [ ] **Step 2: Move the strings** to `shared/src/commonMain/composeResources/values/strings.xml` and `values-pt-rBR/`, the widget's included. Only `app_name` and `widget_description` stay in `:app`, because the manifest and the widget's XML read them; `app_name` exists in both places. In the moved files, write `'` instead of `\'` and `%1$d%` instead of `%1$d%%`. In code, `R.string.x` becomes `Res.string.x`, `stringResource` comes from `org.jetbrains.compose.resources`, and `@StringRes Int` becomes `StringResource`.
+- [ ] **Step 2: Move the strings** to `shared/src/commonMain/composeResources/values/strings.xml` and `values-pt/`, the widget's included. Without a region, because Compose resources would show English to somebody with Portuguese from Portugal, where Android falls back to `pt-rBR`. Only `app_name` and `widget_description` stay in `:app`, because the manifest and the widget's XML read them; `app_name` exists in both places. In the moved files, write `'` instead of `\'` and `%1$d%` instead of `%1$d%%`. In code, `R.string.x` becomes `Res.string.x`, `stringResource` comes from `org.jetbrains.compose.resources`, and `@StringRes Int` becomes `StringResource`.
 
 Two texts name the home screen, which a computer doesn't have. Change them for everyone instead of adding a second version:
 

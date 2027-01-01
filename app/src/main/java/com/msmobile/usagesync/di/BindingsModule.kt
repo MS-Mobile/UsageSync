@@ -7,6 +7,7 @@ import com.msmobile.usagesync.device.DeviceIdentity
 import com.msmobile.usagesync.device.SystemDeviceChecks
 import com.msmobile.usagesync.device.SystemDeviceIdentity
 import com.msmobile.usagesync.drive.AccessTokenProvider
+import com.msmobile.usagesync.drive.DriveSignIn
 import com.msmobile.usagesync.drive.GoogleAuthorization
 import com.msmobile.usagesync.refresh.RefreshScheduler
 import com.msmobile.usagesync.refresh.WidgetUpdater
@@ -29,6 +30,9 @@ interface BindingsModule {
 
     @Binds
     fun accessTokenProvider(authorization: GoogleAuthorization): AccessTokenProvider
+
+    @Binds
+    fun driveSignIn(authorization: GoogleAuthorization): DriveSignIn
 
     @Binds
     fun widgetUpdater(updater: GlanceWidgetUpdater): WidgetUpdater

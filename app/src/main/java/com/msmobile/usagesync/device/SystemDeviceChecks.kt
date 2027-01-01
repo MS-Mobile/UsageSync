@@ -10,6 +10,8 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 
 class SystemDeviceChecks @Inject constructor(@ApplicationContext private val context: Context) : DeviceChecks {
+    override val needsSetup = true
+
     override fun hasUsageAccess(): Boolean =
         context.getSystemService(AppOpsManager::class.java).unsafeCheckOpNoThrow(
             AppOpsManager.OPSTR_GET_USAGE_STATS,
