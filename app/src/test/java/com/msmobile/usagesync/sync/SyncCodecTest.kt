@@ -38,6 +38,18 @@ class SyncCodecTest {
     }
 
     @Test
+    fun `computer round trips`() {
+        val device = Device("ab12", "My PC", DeviceKind.COMPUTER, 42)
+        assertEquals(device, codec.decodeDevice(codec.encodeDevice(device)))
+    }
+
+    @Test
+    fun `a kind from a newer version becomes other`() {
+        val text = """{"schema":1,"deviceId":"ab12","name":"My watch","kind":"WATCH","updatedAt":42}"""
+        assertEquals(Device("ab12", "My watch", DeviceKind.OTHER, 42), codec.decodeDevice(text))
+    }
+
+    @Test
     fun `newer schema and damaged files are told apart`() {
         assertThrows(NewerSchemaException::class.java) { codec.decodeUsage("""{"schema":2,"other":true}""") }
         assertThrows(SerializationException::class.java) { codec.decodeUsage("not json") }

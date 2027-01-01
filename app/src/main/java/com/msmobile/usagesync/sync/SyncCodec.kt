@@ -9,7 +9,10 @@ import java.time.LocalDate
 import javax.inject.Inject
 
 class SyncCodec @Inject constructor() {
-    private val json = Json { ignoreUnknownKeys = true }
+    private val json = Json {
+        ignoreUnknownKeys = true
+        coerceInputValues = true
+    }
 
     /** The part of [sessions] inside the UTC [date]. Equal input always gives identical text. */
     fun encodeUsage(

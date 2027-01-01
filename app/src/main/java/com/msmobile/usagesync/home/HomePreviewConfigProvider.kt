@@ -89,6 +89,19 @@ internal class HomePreviewConfigProvider : PreviewParameterProvider<HomePreviewC
                 selected = HomeViewModel.SelectedSlice("bb", requireNotNull(previewTodayUiState.timeline).lanes[1].slices[0]),
             ),
         ),
+        HomePreviewConfig(
+            "Computer and unknown device",
+            HomeViewModel.UiState(
+                previewTodayUiState.copy(
+                    // Without it, all cards fit on the screen.
+                    timeline = null,
+                    devices = previewTodayUiState.devices + listOf(
+                        extraDevice("cc", "Computer", DeviceKind.COMPUTER),
+                        extraDevice("dd", "Something newer", DeviceKind.OTHER),
+                    ),
+                ),
+            ),
+        ),
     )
 
     private fun extraDevice(id: String, name: String, kind: DeviceKind) =
