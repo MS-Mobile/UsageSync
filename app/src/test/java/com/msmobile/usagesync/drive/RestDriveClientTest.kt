@@ -21,7 +21,7 @@ class RestDriveClientTest {
     @Before
     fun setUp() {
         server.start()
-        client = RestDriveClient(OkHttpClient(), tokens, server.url("/"), Dispatchers.Unconfined)
+        client = RestDriveClient(OkHttpClient(), tokens, server.url("/"), Dispatchers.Unconfined) { _, _ -> }
     }
 
     @After

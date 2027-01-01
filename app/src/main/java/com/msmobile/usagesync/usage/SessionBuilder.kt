@@ -51,6 +51,8 @@ class SessionBuilder @Inject constructor() {
                     closeAll(previousTimestamp)
                     pendingStops.clear()
                 }
+                // Only moves previousTimestamp.
+                UsageEventType.HEARTBEAT -> Unit
             }
             previousTimestamp = event.timestamp
         }

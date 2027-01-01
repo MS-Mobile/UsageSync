@@ -10,6 +10,7 @@ import com.msmobile.usagesync.util.DateTimeProvider
 import com.msmobile.usagesync.util.DispatcherProvider
 import com.msmobile.usagesync.util.IdProvider
 import com.msmobile.usagesync.util.LocaleProvider
+import com.msmobile.usagesync.util.Logger
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -46,12 +47,17 @@ class ApplicationModule {
 
     @Singleton
     @Provides
-    fun driveClient(tokens: AccessTokenProvider, dispatcherProvider: DispatcherProvider): DriveClient =
+    fun driveClient(
+        tokens: AccessTokenProvider,
+        dispatcherProvider: DispatcherProvider,
+        logger: Logger,
+    ): DriveClient =
         RestDriveClient(
             // The default of 10 seconds has been too short for some Drive answers.
             http = OkHttpClient.Builder().readTimeout(30.seconds).build(),
             tokens = tokens,
             baseUrl = "https://www.googleapis.com/".toHttpUrl(),
             dispatcher = dispatcherProvider.io,
+            logger = logger,
         )
 }

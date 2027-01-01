@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
-import com.msmobile.usagesync.sync.SyncStatus
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 
@@ -16,11 +15,6 @@ class RefreshWorker @AssistedInject constructor(
 ) : CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result {
         val status = refresher.refresh()
-        val shouldRetry = status == SyncStatus.NETWORK_ERROR && runAttemptCount < MAX_RETRIES
-        return if (shouldRetry) Result.retry() else Result.success()
-    }
-
-    private companion object {
-        const val MAX_RETRIES = 3
+        return if (RefreshPolicy.shouldRetry(status, runAttemptCount)) Result.retry() else Result.success()
     }
 }

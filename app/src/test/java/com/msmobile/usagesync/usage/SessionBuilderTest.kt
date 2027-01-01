@@ -1,6 +1,7 @@
 package com.msmobile.usagesync.usage
 
 import com.msmobile.usagesync.usage.UsageEventType.CLOSE_ALL
+import com.msmobile.usagesync.usage.UsageEventType.HEARTBEAT
 import com.msmobile.usagesync.usage.UsageEventType.LOCKED
 import com.msmobile.usagesync.usage.UsageEventType.PAUSED
 import com.msmobile.usagesync.usage.UsageEventType.RESUMED
@@ -51,6 +52,12 @@ class SessionBuilderTest {
     fun `restart without shutdown closes at the last event before it`() = assertSessions(
         listOf(Session("a", 10, 40)),
         event(10, RESUMED, "a"), event(40, PAUSED, "x"), event(900, STARTUP),
+    )
+
+    @Test
+    fun `after a crash the session ends at the last heartbeat`() = assertSessions(
+        listOf(Session("a", 10, 60)),
+        event(10, RESUMED, "a"), event(60, HEARTBEAT), event(500, STARTUP),
     )
 
     @Test

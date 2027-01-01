@@ -105,6 +105,7 @@ In any class built by Hilt (ViewModel, repository, use case, …), use the injec
 | `Date()` / `System.nanoTime()` | `dateTimeProvider.nowDate()` / `nanoTime()` |
 | `Locale.getDefault()` | `localeProvider.getLocale()` |
 | `UUID.randomUUID()` | `idProvider.generateId()` |
+| `Log.w()` | `logger.log()` |
 | `Dispatchers.IO` / `Dispatchers.Main` | `dispatcherProvider.io` / `dispatcherProvider.main` |
 
 All are `@Singleton`s declared in `util/`, provided in `di/ApplicationModule.kt`, taken via `@Inject constructor`.

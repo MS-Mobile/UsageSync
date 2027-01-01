@@ -37,7 +37,7 @@ class UsageCollector @Inject constructor(
     }
 
     /** Also reads events from before [from], far enough back to know whether the device was locked at that point. */
-    private fun eventsWithLockState(from: Long, now: Long): List<UsageEvent>? {
+    private suspend fun eventsWithLockState(from: Long, now: Long): List<UsageEvent>? {
         val recent = source.events((from - DAY_MS).coerceAtLeast(0L), now) ?: return null
         val knowsLockState = recent.any { it.timestamp < from && it.type in LOCK_CHANGES }
         return if (knowsLockState) recent else source.events((from - WEEK_MS).coerceAtLeast(0L), now)
