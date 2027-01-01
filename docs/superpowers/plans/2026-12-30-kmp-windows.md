@@ -34,7 +34,7 @@ What is left per platform:
 | Shared interface | Android (`:app`) | Windows (`:desktop`) |
 |---|---|---|
 | `UsageEventSource` | `UsageStatsManager` | shared recorder, fed by `UsageMonitor` |
-| `UsageMonitor` | not needed, Android records by itself | `SetWinEventHook`, lock and display messages |
+| `UsageMonitor` | not needed, Android records by itself | `SetWinEventHook`, lock and display messages, last input, display kept on |
 | `AppCatalog` | `PackageManager` | shared catalog of the programs seen |
 | `DeviceIdentity` | `ANDROID_ID`, model, screen size | `MachineGuid`, computer name |
 | `DeviceChecks` | permissions and settings | nothing to set up |
@@ -58,7 +58,7 @@ Tested in a throwaway project with this repo's versions at the time (Kotlin 2.5.
 - **Shared widget.** The code in Task 5 drew the same `TotalsWidgetContent` through Glance, in Android previews and in a frameless window on Windows. All 10 tests of `TotalsWidgetContentTest` passed through Glance. Of its 8 reference images, 2 were identical and 6 differed only at the edges of the bar (at most 171 pixels). **Not tested:** a real launcher, and dragging the widget on Windows.
 - **Screenshot tests** in `:app` can render composables and strings from `:shared`.
 - **Compose resources print `%%` as `%%`.** `settings_percent` must become `%1$d%`.
-- **Windows events.** The recorder in Task 6 passed its 8 tests from `:shared` and recorded the real window in use. Registering for lock events succeeded and the display state arrived. **Not tested:** an actual lock, display off or sleep (Task 6, Step 9).
+- **Windows events.** The recorder in Task 6 passed its 13 tests from `:shared` and recorded the real window in use. Windows reported the time of the last input, and a display kept on by another program through either API (`SetThreadExecutionState`, `PowerSetRequest`). Registering for lock events succeeded and the display state arrived. **Not tested:** an actual lock, display off, sleep or video player (Task 6, Step 9).
 - **Google sign-in.** The code in Task 7 passed its 5 tests against a fake server, not against Google.
 
 Code marked **(prototyped)** compiled in that project. Everything else in this plan has not been compiled.
@@ -72,7 +72,7 @@ From the docs:
 
 ## Decisions
 
-1. **Usage on Windows** means the display is on and the session is unlocked, the same rule as on Android. Watching a video without touching the mouse counts. Leaving the PC with the display on also counts.
+1. **Usage on Windows** means the display is on and the session is unlocked, the same rule as on Android, and that somebody is there: counting stops 5 minutes after the last mouse, keyboard or touch input, and goes on with the next one. Those 5 minutes count. Watching a video counts without input, because the player keeps the display on. Any other program that keeps the display on also counts. The limit is fixed, with no setting.
 2. **App ids** on Windows are file names in lower case (`chrome.exe`). Chrome on the phone and on the PC stay two entries in the app list.
 3. **Only names are stored**: file name, path (local only) and program description. Never window titles.
 4. **No iOS and no web**, so shared code may use JVM libraries.
@@ -1584,7 +1584,7 @@ compose.desktop {
 
 `compose.desktop.currentOs` is deprecated in 1.13.0 but works.
 
-- [ ] **Step 2: Write the recorder's test, then the recorder (prototyped).** Run `./gradlew :shared:jvmTest` after the test (fails to compile) and again at the end of this step (8 more tests PASS).
+- [ ] **Step 2: Write the recorder's test, then the recorder (prototyped).** Run `./gradlew :shared:jvmTest` after the test (fails to compile) and again at the end of this step (13 more tests PASS).
 
 `shared/src/jvmTest/kotlin/PKG/usage/UsageRecorderTest.kt`:
 
@@ -1647,13 +1647,13 @@ class UsageRecorderTest {
     @Test
     fun `sleep ends the session at the last heartbeat`() = assertSessions(
         listOf(Session("a.exe", 10, 60_000), Session("a.exe", HOUR, HOUR + 5)),
-        ForegroundChanged(10, A), Tick(60_000), Tick(HOUR), ForegroundChanged(HOUR + 5, null),
+        ForegroundChanged(10, A), inUse(60_000), inUse(HOUR), ForegroundChanged(HOUR + 5, null),
     )
 
     @Test
     fun `a killed app loses only the time since the last heartbeat`() = runBlocking {
         recorder.start(0)
-        listOf(ForegroundChanged(10, A), Tick(60_000), Tick(120_000)).forEach { recorder.accept(it) }
+        listOf(ForegroundChanged(10, A), inUse(60_000), inUse(120_000)).forEach { recorder.accept(it) }
         val restarted = createRecorder()
         restarted.start(HOUR)
         restarted.accept(ForegroundChanged(HOUR + 1, B))
@@ -1664,9 +1664,49 @@ class UsageRecorderTest {
     @Test
     fun `heartbeats take one row`() = runBlocking {
         recorder.start(0)
-        listOf(ForegroundChanged(10, A), Tick(60_000), Tick(120_000), Tick(180_000)).forEach { recorder.accept(it) }
+        listOf(ForegroundChanged(10, A), inUse(60_000), inUse(120_000), inUse(180_000)).forEach { recorder.accept(it) }
         assertEquals(1, dao.events(0, HOUR).count { it.type == UsageEventType.HEARTBEAT })
     }
+
+    @Test
+    fun `counting stops 5 minutes after the last input`() = assertSessions(
+        listOf(Session("a.exe", 10, 5 * MINUTE + 10), Session("a.exe", 20 * MINUTE, 21 * MINUTE)),
+        ForegroundChanged(10, A), *unused(1..19, lastInput = 10), inUse(20 * MINUTE),
+        ForegroundChanged(21 * MINUTE, null),
+    )
+
+    @Test
+    fun `a video counts without input`() = assertSessions(
+        listOf(Session("a.exe", 10, 20 * MINUTE)),
+        ForegroundChanged(10, A), *unused(1..19, lastInput = 10, isDisplayKeptOn = true),
+        ForegroundChanged(20 * MINUTE, null),
+    )
+
+    @Test
+    fun `after a video ends without input counting stops at once`() = assertSessions(
+        listOf(Session("a.exe", 10, 10 * MINUTE)),
+        ForegroundChanged(10, A), *unused(1..10, lastInput = 10, isDisplayKeptOn = true),
+        *unused(11..19, lastInput = 10),
+    )
+
+    @Test
+    fun `an app that opens while nobody is there does not count`() = assertSessions(
+        listOf(Session("a.exe", 10, 5 * MINUTE + 10), Session("b.exe", 12 * MINUTE, 13 * MINUTE)),
+        ForegroundChanged(10, A), *unused(1..10, lastInput = 10), ForegroundChanged(10 * MINUTE + 1, B),
+        *unused(11..11, lastInput = 10), inUse(12 * MINUTE), ForegroundChanged(13 * MINUTE, null),
+    )
+
+    @Test
+    fun `waking up without input does not count`() = assertSessions(
+        listOf(Session("a.exe", 10, MINUTE)),
+        ForegroundChanged(10, A), inUse(MINUTE), *unused(60..65, lastInput = MINUTE),
+    )
+
+    private fun inUse(at: Long) = Tick(at, lastInput = at, isDisplayKeptOn = false)
+
+    /** One tick at each of [minutes]. */
+    private fun unused(minutes: IntRange, lastInput: Long, isDisplayKeptOn: Boolean = false): Array<UsageSignal> =
+        minutes.map { Tick(it * MINUTE, lastInput, isDisplayKeptOn) }.toTypedArray()
 
     private fun createRecorder() = UsageRecorder(dao, SeenAppCatalog(dao))
 
@@ -1682,11 +1722,14 @@ class UsageRecorderTest {
     private object NoMonitor : UsageMonitor {
         override val systemApps = emptySet<String>()
         override fun currentApp() = null
+        override fun lastInput() = 0L
+        override fun isDisplayKeptOn() = false
         override fun start(onSignal: (UsageSignal) -> Unit) = Unit
     }
 
     private companion object {
-        const val HOUR = 60 * 60 * 1000L
+        const val MINUTE = 60 * 1000L
+        const val HOUR = 60 * MINUTE
         val A = SeenApp("a.exe", "A", "C:\\a.exe")
         val B = SeenApp("b.exe", "B", "C:\\b.exe")
     }
@@ -1724,8 +1767,11 @@ sealed interface UsageSignal {
     data class DisplayOff(override val at: Long) : UsageSignal
     data class DisplayOn(override val at: Long) : UsageSignal
 
-    /** Sent every minute, to notice that the computer slept or the app was killed. */
-    data class Tick(override val at: Long) : UsageSignal
+    /**
+     * Sent every 10 seconds, to notice that nobody is there, the computer slept or the app was killed. [lastInput] is
+     * when the mouse or keyboard was last used. A program that plays a video keeps the display on.
+     */
+    data class Tick(override val at: Long, val lastInput: Long, val isDisplayKeptOn: Boolean) : UsageSignal
 }
 ```
 
@@ -1742,6 +1788,12 @@ interface UsageMonitor {
     val systemApps: Set<String>
 
     fun currentApp(): SeenApp?
+
+    /** When the mouse, keyboard or touchscreen was last used. Never what was typed. */
+    fun lastInput(): Long
+
+    /** Whether a program asks for the display to stay on, as video players do. */
+    fun isDisplayKeptOn(): Boolean
 
     /** Calls [onSignal] from any thread, starting with the app in use. */
     fun start(onSignal: (UsageSignal) -> Unit)
@@ -1874,8 +1926,8 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Writes what Windows reports as the same events Android records. Time counts while the display is on and the session
- * is unlocked. Must be called from one coroutine at a time.
+ * Writes what Windows reports as the same events Android records. Time counts while the display is on, the session is
+ * unlocked and somebody is there. Must be called from one coroutine at a time.
  */
 @Singleton
 class UsageRecorder @Inject constructor(
@@ -1885,8 +1937,9 @@ class UsageRecorder @Inject constructor(
     private var foreground: String? = null
     private var isLocked = false
     private var isDisplayOff = false
+    private var isIdle = false
     private var lastSeen = 0L
-    private val isVisible get() = !isLocked && !isDisplayOff
+    private val isCounting get() = !isLocked && !isDisplayOff && !isIdle
 
     /** STARTUP ends whatever an earlier run left open, at its last heartbeat. */
     suspend fun start(at: Long) {
@@ -1899,7 +1952,9 @@ class UsageRecorder @Inject constructor(
         if (signal.at - lastSeen > SLEEP_GAP_MS) {
             write(UsageEventType.STARTUP, signal.at)
             resume(signal.at)
+            lastSeen = signal.at
         }
+        val previous = lastSeen
         lastSeen = signal.at
         when (signal) {
             is UsageSignal.ForegroundChanged -> onForegroundChanged(signal.app, signal.at)
@@ -1922,22 +1977,33 @@ class UsageRecorder @Inject constructor(
                 isDisplayOff = false
                 resume(signal.at)
             }
-            is UsageSignal.Tick -> if (isVisible && foreground != null && dao.moveHeartbeat(signal.at) == 0) {
-                write(UsageEventType.HEARTBEAT, signal.at)
-            }
+            is UsageSignal.Tick -> onTick(signal, previous)
+        }
+    }
+
+    private suspend fun onTick(tick: UsageSignal.Tick, previous: Long) {
+        val idleFrom = tick.lastInput + IDLE_LIMIT_MS
+        val wasCounting = isCounting
+        isIdle = tick.at > idleFrom && !tick.isDisplayKeptOn
+        when {
+            // Never before the previous signal: until then a video may have kept the display on.
+            wasCounting && isIdle -> write(UsageEventType.CLOSE_ALL, maxOf(idleFrom, previous))
+            !wasCounting && isCounting -> resume(tick.at)
+            isCounting && foreground != null && dao.moveHeartbeat(tick.at) == 0 ->
+                write(UsageEventType.HEARTBEAT, tick.at)
         }
     }
 
     private suspend fun onForegroundChanged(app: SeenApp?, at: Long) {
         if (app?.app == foreground) return
         app?.let { catalog.remember(it) }
-        if (isVisible) foreground?.let { write(UsageEventType.PAUSED, at, it) }
+        if (isCounting) foreground?.let { write(UsageEventType.PAUSED, at, it) }
         foreground = app?.app
         resume(at)
     }
 
     private suspend fun resume(at: Long) {
-        if (isVisible) foreground?.let { write(UsageEventType.RESUMED, at, it) }
+        if (isCounting) foreground?.let { write(UsageEventType.RESUMED, at, it) }
     }
 
     private suspend fun write(type: UsageEventType, at: Long, app: String = "") =
@@ -1949,7 +2015,9 @@ class UsageRecorder @Inject constructor(
         /** The collector reads up to a week back. */
         const val RETENTION_MS = 30 * DAY_MS
 
-        /** Ticks come every minute, so a longer silence means the computer was asleep. */
+        const val IDLE_LIMIT_MS = 5 * 60 * 1000L
+
+        /** Ticks come every 10 seconds, so a longer silence means the computer was asleep. */
         const val SLEEP_GAP_MS = 3 * 60 * 1000L
     }
 }
@@ -2001,7 +2069,7 @@ class RecordingService @Inject constructor(
         launch {
             while (true) {
                 delay(TICK_MS)
-                signals.send(UsageSignal.Tick(now()))
+                signals.send(UsageSignal.Tick(now(), monitor.lastInput(), monitor.isDisplayKeptOn()))
                 // The app behind a window is not always known the moment it opens, so look again.
                 signals.send(UsageSignal.ForegroundChanged(now(), monitor.currentApp()))
             }
@@ -2012,7 +2080,7 @@ class RecordingService @Inject constructor(
     private fun now(): Long = dateTimeProvider.nowDate().time
 
     private companion object {
-        const val TICK_MS = 60_000L
+        const val TICK_MS = 10_000L
     }
 }
 ```
@@ -2147,8 +2215,10 @@ package com.msmobile.usagesync.usage
 import com.msmobile.usagesync.apps.ForegroundAppReader
 import com.msmobile.usagesync.apps.SeenApp
 import com.msmobile.usagesync.util.DateTimeProvider
+import com.sun.jna.Memory
 import com.sun.jna.Pointer
 import com.sun.jna.platform.win32.Kernel32
+import com.sun.jna.platform.win32.PowrProf
 import com.sun.jna.platform.win32.User32
 import com.sun.jna.platform.win32.WinDef.HWND
 import com.sun.jna.platform.win32.WinDef.LPARAM
@@ -2183,6 +2253,20 @@ class WindowsUsageMonitor @Inject constructor(
     private var foregroundHook: WinUser.WinEventProc? = null
 
     override fun currentApp(): SeenApp? = reader.read()
+
+    /** Windows counts in milliseconds since it started, in 32 bits. Subtracting is right even after an overflow. */
+    override fun lastInput(): Long {
+        val info = WinUser.LASTINPUTINFO()
+        check(User32.INSTANCE.GetLastInputInfo(info)) { "GetLastInputInfo failed: ${Kernel32.INSTANCE.GetLastError()}" }
+        return now() - (Kernel32.INSTANCE.GetTickCount() - info.dwTime)
+    }
+
+    override fun isDisplayKeptOn(): Boolean = Memory(Int.SIZE_BYTES.toLong()).use { state ->
+        val status = PowrProf.INSTANCE
+            .CallNtPowerInformation(SYSTEM_EXECUTION_STATE, null, 0, state, Int.SIZE_BYTES)
+        check(status == 0) { "CallNtPowerInformation failed: $status" }
+        state.getInt(0) and ES_DISPLAY_REQUIRED != 0
+    }
 
     override fun start(onSignal: (UsageSignal) -> Unit) {
         thread(name = "windows-events", isDaemon = true) {
@@ -2253,6 +2337,8 @@ class WindowsUsageMonitor @Inject constructor(
         const val WM_WTSSESSION_CHANGE = 0x02B1
         const val WTS_SESSION_LOCK = 0x7
         const val WTS_SESSION_UNLOCK = 0x8
+        const val SYSTEM_EXECUTION_STATE = 16
+        const val ES_DISPLAY_REQUIRED = 0x2
 
         /** POWERBROADCAST_SETTING: a 16-byte GUID and a 4-byte length come before the value. */
         const val POWER_SETTING_DATA_OFFSET = 20L
@@ -2663,7 +2749,10 @@ private object TrayIcon : Painter() {
 | Lock for 3 minutes, unlock | Those minutes are not counted |
 | Let the display turn off for 3 minutes | Not counted |
 | Sleep for 10 minutes, wake up | Not counted |
-| End the process in Task Manager, wait 5 minutes, start it again | At most 1 minute is lost, and the 5 minutes are not counted |
+| Leave the PC for 10 minutes with the display on | 5 minutes are counted |
+| Watch a video in the browser for 10 minutes without touching anything | All 10 minutes are counted |
+| Do the same with music and no video | Note the result: it counts only if the player keeps the display on |
+| End the process in Task Manager, wait 5 minutes, start it again | At most 10 seconds are lost, and the 5 minutes are not counted |
 | Use Calculator, Settings, a game in full screen and an app running as administrator | `usage_events.db` has each one's own name, not `applicationframehost.exe` |
 | Start it twice | The second copy closes |
 | Drag the widget, resize it small and large, restart the app | It moves, switches between both layouts and comes back where it was |
@@ -3131,7 +3220,7 @@ In `release-build.yml`, add a `windows` job with `needs: build` that runs `packa
         run: gh release upload "${{ needs.build.outputs.tag }}" desktop/build/compose/binaries/main/msi/*.msi
 ```
 
-- [ ] **Step 4: Update the docs.** `README.md`: Windows as a platform, the Desktop OAuth client, and the line "No client ID or secret goes into the app", which stops being true. `docs/privacy.html`: on Windows the app stores program names and when they were in use, never window titles or content.
+- [ ] **Step 4: Update the docs.** `README.md`: Windows as a platform, the Desktop OAuth client, and the line "No client ID or secret goes into the app", which stops being true. `docs/privacy.html`: on Windows the app stores program names and when they were in use, never window titles or content. It reads when the mouse or keyboard was last used, never what was typed, and doesn't store it.
 
 - [ ] **Step 5: Commit** `Package the Windows app` and open the PR.
 
