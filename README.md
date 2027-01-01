@@ -63,12 +63,14 @@ cd UsageSync
 shared/src/
 ├── commonMain/composeResources/   # Strings
 ├── jvmShared/                     # Logic, ViewModels, screens and widget, for Android and the JVM
-└── jvmTest/                       # Its unit tests
+├── jvmMain/                       # Logic only a computer needs: recording usage
+└── jvmTest/                       # Their unit tests
 app/src/
 ├── main/java/com/msmobile/usagesync/   # What Android provides: activity, Hilt, Glance, system APIs
 ├── test/                          # Unit tests of the Android code
 ├── screenshotTest/                # Compose preview screenshot tests
 └── androidTest/                   # Instrumented tests (Hilt)
+desktop/src/main/                  # What Windows provides: window, tray, system APIs
 ```
 
 See [`AGENTS.md`](AGENTS.md) for architecture and conventions.
@@ -77,6 +79,7 @@ See [`AGENTS.md`](AGENTS.md) for architecture and conventions.
 
 ```bash
 ./gradlew test :shared:jvmTest         # unit tests
+./gradlew :desktop:run                 # run the Windows app (in development)
 ./gradlew validateDebugScreenshotTest  # screenshot tests
 ./gradlew updateDebugScreenshotTest    # regenerate screenshot references
 ```

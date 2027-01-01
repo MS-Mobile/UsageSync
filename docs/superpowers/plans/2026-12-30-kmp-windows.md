@@ -77,7 +77,7 @@ From the docs:
 3. **Only names are stored**: file name, path (local only) and program description. Never window titles.
 4. **No iOS and no web**, so shared code may use JVM libraries.
 5. **Room stays on 2.8.5.** Room 3 is a separate change.
-6. **The widget on Windows is a small frameless window** on the desktop, not an entry in Windows' own widgets board, which can't show Compose.
+6. **The widget on Windows is a small frameless window** on the desktop, not an entry in Windows' own widgets board, which can't show Compose. The desktop owns it, so "Show desktop" doesn't hide it.
 
 ## Stacked pull requests
 
@@ -1574,7 +1574,7 @@ dependencies {
 
 compose.desktop {
     application {
-        mainClass = "com.msmobile.usagesync.MainKt"
+        mainClass = "com.msmobile.usagesync.DesktopMainKt"
         // SQLite and JNA load native libraries.
         jvmArgs += "--enable-native-access=ALL-UNNAMED"
     }
@@ -2495,19 +2495,25 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.window.DialogState
 import androidx.compose.ui.window.DialogWindow
 import com.msmobile.usagesync.today.TodayUiState
+import com.sun.jna.Native
+import com.sun.jna.platform.win32.User32
+import com.sun.jna.platform.win32.WinDef.HWND
 import java.awt.MouseInfo
 import java.awt.Point
+import java.awt.Window
 
 /** The shared widget in a window without a frame. It moves by dragging and is resized at its edges. */
 @Composable
 fun WidgetWindow(state: TodayUiState, opacity: Int, window: DialogState, onOpen: (WidgetTarget) -> Unit) {
     DialogWindow(onCloseRequest = {}, state = window, title = "UsageSync", undecorated = true, transparent = true) {
         val frame = this.window
+        LaunchedEffect(frame) { frame.attachToDesktop() }
         val drag = Modifier.pointerInput(Unit) {
             var grip = Point()
             detectDragGestures(
@@ -2526,6 +2532,14 @@ fun WidgetWindow(state: TodayUiState, opacity: Int, window: DialogState, onOpen:
         }
     }
 }
+
+/** "Show desktop" hides every window except those the desktop owns. */
+private fun Window.attachToDesktop() {
+    val desktop = User32.INSTANCE.FindWindow("Progman", null) ?: return
+    User32.INSTANCE.SetWindowLongPtr(HWND(Native.getWindowPointer(this)), GWLP_HWNDPARENT, desktop.pointer)
+}
+
+private const val GWLP_HWNDPARENT = -8
 ```
 
 `DESK/platform/DesktopPlatform.kt`:
@@ -2653,9 +2667,52 @@ interface DesktopComponent : ViewModels {
 }
 ```
 
-`DESK/Main.kt`. New strings, in both languages: `tray_open` (Open / Abrir), `tray_refresh` (Refresh / Atualizar), `tray_widget` (Show widget / Mostrar widget), `tray_autostart` (Open at sign-in / Abrir ao entrar no Windows), `tray_quit` (Quit / Sair).
+`DESK/DesktopMain.kt` (`:shared` already has a `Main.kt` in this package, and the class names would clash). New strings, in both languages: `tray_open` (Open / Abrir), `tray_refresh` (Refresh / Atualizar), `tray_widget` (Show widget / Mostrar widget), `tray_autostart` (Open at sign-in / Abrir ao entrar no Windows), `tray_quit` (Quit / Sair).
 
 ```kotlin
+package com.msmobile.usagesync
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.window.ApplicationScope
+import androidx.compose.ui.window.Tray
+import androidx.compose.ui.window.Window
+import androidx.compose.ui.window.application
+import androidx.compose.ui.window.rememberWindowState
+import com.msmobile.usagesync.di.DaggerDesktopComponent
+import com.msmobile.usagesync.di.DesktopComponent
+import com.msmobile.usagesync.resources.Res
+import com.msmobile.usagesync.resources.tray_autostart
+import com.msmobile.usagesync.resources.tray_open
+import com.msmobile.usagesync.resources.tray_quit
+import com.msmobile.usagesync.resources.tray_refresh
+import com.msmobile.usagesync.resources.tray_widget
+import com.msmobile.usagesync.resources.widget_today
+import com.msmobile.usagesync.ui.theme.PhoneOchre
+import com.msmobile.usagesync.ui.theme.TabletBlue
+import com.msmobile.usagesync.widget.WidgetTarget
+import com.msmobile.usagesync.widget.WidgetWindow
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.stringResource
+import java.nio.channels.FileChannel
+import java.nio.file.StandardOpenOption
+
 fun main(args: Array<String>) {
     val directories = AppDirectories.current()
     val lockFile = directories.data.resolve("lock")
@@ -2681,19 +2738,30 @@ private fun runApp(directories: AppDirectories, isWindowOpen: Boolean) {
         val content by remember { model.content }.collectAsState(null)
         var isOpen by remember { mutableStateOf(isWindowOpen) }
         var openApps by remember { mutableStateOf(false) }
+        var timesOpened by remember { mutableIntStateOf(0) }
+        val open: () -> Unit = {
+            isOpen = true
+            timesOpened++
+        }
 
         if (isOpen) {
-            Window(onCloseRequest = { isOpen = false }, title = "UsageSync", icon = TrayIcon) {
+            val windowState = rememberWindowState()
+            Window(onCloseRequest = { isOpen = false }, state = windowState, title = "UsageSync", icon = TrayIcon) {
+                // The window may already be open, but minimized or behind others.
+                LaunchedEffect(timesOpened) {
+                    windowState.isMinimized = false
+                    window.toFront()
+                }
                 Main(component, component.platform(), openApps, onAppsOpened = { openApps = false })
             }
         }
         content?.takeIf { placement.isShown }?.let {
             WidgetWindow(it.state, it.opacity, placement.window, onOpen = { target ->
                 openApps = target == WidgetTarget.APPS
-                isOpen = true
+                open()
             })
         }
-        AppTray(component, total = content?.state?.combined, onOpen = { isOpen = true })
+        AppTray(component, total = content?.state?.combined, onOpen = open)
     }
 }
 

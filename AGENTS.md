@@ -22,9 +22,11 @@ Reference implementation: `home/HomeViewModel.kt`, `home/HomeScreen.kt`.
 |---|---|
 | `:shared` | Kotlin Multiplatform for Android and the JVM: all logic, ViewModels, screens, strings and the widget, plus interfaces for what a platform provides |
 | `:app` | The Android app: activity, Hilt, Glance, and the Android implementations of those interfaces |
+| `:desktop` | The Windows app: window, tray, plain Dagger, and the Windows implementations of those interfaces |
 
 - Shared code goes to `shared/src/jvmShared/kotlin/`. Both targets run on a JVM, so it can use `java.time`, OkHttp and
-  Dagger, but no Android API.
+  Dagger, but no Android API. What only a computer needs, such as recording usage, goes to `shared/src/jvmMain/kotlin/`, also
+  without Windows APIs.
 - **Logic exists once, as plain Kotlin in `:shared`.** If a platform class decides, calculates, formats, retries or
   keeps state that another platform would need too, that part moves to `:shared`.
 - **A screen exists once, as an adaptive component.** It adapts to the space it gets and to its `UiState`. It never asks
@@ -37,13 +39,13 @@ Reference implementation: `home/HomeViewModel.kt`, `home/HomeScreen.kt`.
 
 ## Package Structure
 
-Both modules use the same packages.
+All modules use the same packages.
 
 ```
 com.msmobile.usagesync/
 ├── <feature>/      # One package per feature: Entity, Dao, Repository, ViewModel, Screen, PreviewConfigProvider
 ├── navigation/     # AppDestination — Navigation 3 keys for every screen
-├── di/             # Dagger modules (SharedModule in :shared; ApplicationModule, BindingsModule in :app)
+├── di/             # Dagger modules (SharedModule in :shared; ApplicationModule, BindingsModule in :app; DesktopModule in :desktop)
 ├── util/           # Injected providers (DispatcherProvider, DateTimeProvider, …) and helpers (StringResource)
 ├── extension/      # Kotlin extension functions
 └── ui/
@@ -153,6 +155,7 @@ functions in `di/`. Never instantiate a dependency inside the class that uses it
 ```bash
 ./gradlew assembleDebug                 # debug build (.debug applicationId suffix)
 ./gradlew test :shared:jvmTest          # unit tests; `test` alone skips :shared
+./gradlew :desktop:run                  # the Windows app; its data goes to %LOCALAPPDATA%\UsageSync-dev
 ./gradlew validateDebugScreenshotTest   # screenshot tests against committed references
 ./gradlew updateDebugScreenshotTest     # regenerate references after an intended UI change
 ./gradlew connectedAndroidTest          # instrumented tests (device required)

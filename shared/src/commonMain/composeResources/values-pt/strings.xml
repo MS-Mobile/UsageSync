@@ -92,4 +92,10 @@
     <string name="widget_drive">Conecte o Google Drive</string>
     <string name="widget_first_sync">Primeira sincronização em andamento…</string>
     <string name="widget_other">Configure os outros aparelhos</string>
+
+    <string name="tray_open">Abrir</string>
+    <string name="tray_refresh">Atualizar</string>
+    <string name="tray_widget">Mostrar widget</string>
+    <string name="tray_autostart">Abrir ao entrar no Windows</string>
+    <string name="tray_quit">Sair</string>
 </resources>

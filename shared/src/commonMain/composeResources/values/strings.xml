@@ -95,4 +95,10 @@
     <string name="widget_drive">Connect Google Drive</string>
     <string name="widget_first_sync">First sync in progress…</string>
     <string name="widget_other">Set up your other devices</string>
+
+    <string name="tray_open">Open</string>
+    <string name="tray_refresh">Refresh</string>
+    <string name="tray_widget">Show widget</string>
+    <string name="tray_autostart">Open at sign-in</string>
+    <string name="tray_quit">Quit</string>
 </resources>
