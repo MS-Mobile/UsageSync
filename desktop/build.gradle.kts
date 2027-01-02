@@ -66,7 +66,8 @@ compose.desktop {
                 menuGroup = "UsageSync"
                 perUserInstall = true
                 // Relative to %LOCALAPPDATA%. The default holds the app's data, and uninstalling deletes the whole folder.
-                installationPath = "Programs/UsageSync"
+                // Only one level: the installer's validation rejects a parent folder that it can't remove.
+                installationPath = "UsageSyncApp"
                 // Never change it: Windows uses it to recognize an update.
                 upgradeUuid = "ce4aecd2-abe7-4202-b899-9f3d29a7aa60"
             }

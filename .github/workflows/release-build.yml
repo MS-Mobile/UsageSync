@@ -141,13 +141,7 @@ jobs:
 
       - name: Build the installer
         shell: bash
-        run: ./gradlew :desktop:packageMsi
-
-      # jpackage writes what went wrong only to these files.
-      - name: Show the packaging logs
-        if: failure()
-        shell: bash
-        run: tail -n 60 desktop/build/compose/logs/*/*.txt
+        run: ./gradlew :desktop:packageMsi -Pcompose.desktop.verbose=true
 
       - name: Add it to the GitHub Release
         shell: bash
