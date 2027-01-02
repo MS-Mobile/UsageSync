@@ -23,7 +23,7 @@ class TodayUiStateMapperTest {
         val state = map(summary(tabletUpdatedAt = now - 15 * minute))
         assertEquals("1h 30m", state.combined)
         assertEquals("20m", state.shared)
-        assertEquals("50m", state.devices[0].total)
+        assertEquals("50m", state.device("aa").total)
         assertEquals(TodayUiState.Notice.NONE, state.notice)
     }
 
@@ -32,26 +32,26 @@ class TodayUiStateMapperTest {
         val timeline = requireNotNull(map(summary(tabletUpdatedAt = now).copy(calculatedAt = now + 30 * minute)).timeline)
         assertEquals("01:40", timeline.startLabel)
         assertEquals("03:20", timeline.endLabel)
-        assertEquals(listOf(TodayUiState.Span(0.4f, 0.5f)), timeline.lanes[0].slices.map { it.span })
-        assertEquals(listOf(TodayUiState.Span(0f, 0.6f)), timeline.lanes[1].slices.map { it.span })
+        assertEquals(listOf(TodayUiState.Span(0.4f, 0.5f)), timeline.lane("aa").slices.map { it.span })
+        assertEquals(listOf(TodayUiState.Span(0f, 0.6f)), timeline.lane("bb").slices.map { it.span })
         assertEquals(listOf(TodayUiState.Span(0.4f, 0.2f)), timeline.shared)
     }
 
     @Test
     fun `another device is silent two days after its last update`() {
         val limit = now - 2 * 24 * 60 * minute
-        assertNull(map(summary(tabletUpdatedAt = limit)).devices[1].silence)
+        assertNull(map(summary(tabletUpdatedAt = limit)).device("bb").silence)
         val state = map(summary(tabletUpdatedAt = limit - minute))
-        assertEquals(TodayUiState.Silence("21/12"), state.devices[1].silence)
+        assertEquals(TodayUiState.Silence("21/12"), state.device("bb").silence)
         assertEquals(TodayUiState.Notice.SILENT_DEVICE, state.notice)
-        assertEquals(TodayUiState.Silence(null), map(summary(tabletUpdatedAt = 0)).devices[1].silence)
+        assertEquals(TodayUiState.Silence(null), map(summary(tabletUpdatedAt = 0)).device("bb").silence)
     }
 
     @Test
     fun `being offline here does not make other devices silent`() {
         val lastSyncAt = now - 5 * 24 * 60 * minute
         val state = map(summary(tabletUpdatedAt = lastSyncAt).copy(lastSyncAt = lastSyncAt))
-        assertNull(state.devices[1].silence)
+        assertNull(state.device("bb").silence)
         assertEquals(TodayUiState.Notice.NONE, state.notice)
     }
 
@@ -59,12 +59,12 @@ class TodayUiStateMapperTest {
     fun `this device is never called silent`() {
         val base = summary(tabletUpdatedAt = now)
         val devices = base.devices.map { it.copy(device = it.device.copy(updatedAt = if (it.device.id == "aa") 0 else now)) }
-        assertNull(map(base.copy(devices = devices)).devices[0].silence)
+        assertNull(map(base.copy(devices = devices)).device("aa").silence)
     }
 
     @Test
     fun `other device without data today has no total`() {
-        assertNull(map(summary(tabletUpdatedAt = dayStart - 1)).devices[1].total)
+        assertNull(map(summary(tabletUpdatedAt = dayStart - 1)).device("bb").total)
     }
 
     @Test
@@ -83,30 +83,33 @@ class TodayUiStateMapperTest {
     }
 
     @Test
-    fun `other devices are ordered by use, in the cards and the timeline`() {
+    fun `devices are ordered by use on every device, in the cards and the timeline`() {
         val base = summary(tabletUpdatedAt = now)
-        val extra = (1..3).map {
-            TodaySummary.DeviceTotal(Device("c$it", "Phone $it", DeviceKind.PHONE, now), it * minute, emptyList())
+        val extra = listOf("c1" to 1, "c3" to 70, "c2" to 1).map { (id, minutes) ->
+            TodaySummary.DeviceTotal(Device(id, "Phone $id", DeviceKind.PHONE, now), minutes * minute, emptyList())
         }
-        val state = map(base.copy(devices = base.devices + extra))
-        assertEquals(listOf("aa", "bb", "c3", "c2", "c1"), state.devices.map { it.id })
-        assertEquals(state.devices.map { it.id }, requireNotNull(state.timeline).lanes.map { it.deviceId })
+        val devices = base.devices + extra
+        listOf(devices, devices.reversed()).forEach {
+            val state = map(base.copy(devices = it))
+            assertEquals(listOf("c3", "bb", "aa", "c1", "c2"), state.devices.map { device -> device.id })
+            assertEquals(state.devices.map { device -> device.id }, requireNotNull(state.timeline).lanes.map { lane -> lane.deviceId })
+        }
     }
 
     @Test
     fun `slices carry the app, its rank and the exact time`() {
         val top = TopApps(listOf(TopApps.AppTime("youtube", "YouTube", 60 * minute)), 50 * minute)
-        val lanes = requireNotNull(map(summary(tabletUpdatedAt = now).copy(topApps = top)).timeline).lanes
+        val timeline = requireNotNull(map(summary(tabletUpdatedAt = now).copy(topApps = top)).timeline)
         val start = dayStart + 100 * minute
         assertEquals(
             listOf(
                 TodayUiState.Slice("Chrome", null, start + 40 * minute, "02:20", "03:10", "50m", TodayUiState.Span(0.4f, 0.5f)),
             ),
-            lanes[0].slices,
+            timeline.lane("aa").slices,
         )
         assertEquals(
             listOf(TodayUiState.Slice("YouTube", 0, start, "01:40", "02:40", "1h 0m", TodayUiState.Span(0f, 0.6f))),
-            lanes[1].slices,
+            timeline.lane("bb").slices,
         )
     }
 
@@ -139,6 +142,10 @@ class TodayUiStateMapperTest {
         )
         assertEquals(expected, map(summary(tabletUpdatedAt = now).copy(topApps = top)).topApps)
     }
+
+    private fun TodayUiState.device(id: String) = devices.single { it.id == id }
+
+    private fun TodayUiState.Timeline.lane(deviceId: String) = lanes.single { it.deviceId == deviceId }
 
     private fun map(summary: TodaySummary) = TodayUiStateMapper().map(summary, ZoneOffset.UTC)
 

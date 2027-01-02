@@ -7,7 +7,7 @@ data class TodayUiState(
     val combined: String,
     /** Time with more than one device in use, or null when there was none. */
     val shared: String?,
-    /** This device first, then the others from most to least used today. */
+    /** From most to least used today, so the order is the same on every device. */
     val devices: List<DeviceRow>,
     /** The most used apps in order, then everything else as one entry. Empty when nothing was used. */
     val topApps: List<AppShare>,
