@@ -1,6 +1,5 @@
 package com.msmobile.usagesync.apps
 
-import android.app.Application
 import com.msmobile.usagesync.storage.testStore
 import com.msmobile.usagesync.totals.DayRange
 import com.msmobile.usagesync.totals.Interval
@@ -13,17 +12,12 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
-import org.junit.runner.RunWith
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.util.Date
 
-@RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], application = Application::class)
 class AppUsageRepositoryTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()

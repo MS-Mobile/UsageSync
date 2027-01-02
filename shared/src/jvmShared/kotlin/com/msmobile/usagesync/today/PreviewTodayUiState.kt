@@ -3,7 +3,7 @@ package com.msmobile.usagesync.today
 import com.msmobile.usagesync.device.DeviceKind
 
 /** Shared base state. Never edit it to show a new case; use `.copy(...)`. */
-internal val previewTodayUiState = TodayUiState(
+val previewTodayUiState = TodayUiState(
     combined = "3h 42m",
     shared = "20m",
     devices = listOf(
@@ -47,7 +47,7 @@ internal val previewTodayUiState = TodayUiState(
     notice = TodayUiState.Notice.NONE,
 )
 
-internal fun previewSlice(
+fun previewSlice(
     name: String,
     rank: Int?,
     startLabel: String,

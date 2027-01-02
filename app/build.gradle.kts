@@ -9,7 +9,6 @@ plugins {
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.compose.screenshot)
-    alias(libs.plugins.androidx.room)
     alias(libs.plugins.easylauncher)
 }
 
@@ -90,10 +89,6 @@ kotlin {
     }
 }
 
-room {
-    schemaDirectory("$projectDir/schemas")
-}
-
 // Marks the debug icon, so it can't be mistaken for the release installed next to it.
 easylauncher {
     buildTypes {
@@ -132,20 +127,16 @@ tasks.matching { it.name in setOf("minifyReleaseWithR8", "packageRelease", "pack
     .configureEach { dependsOn(checkReleaseSigning) }
 
 dependencies {
+    implementation(project(":shared"))
     implementation(libs.glance.appwidget)
     implementation(libs.glance.material3)
     implementation(libs.hilt.work)
     implementation(libs.kotlinx.coroutines.play.services)
-    implementation(libs.kotlinx.serialization.json)
-    implementation(libs.okhttp)
     implementation(libs.play.services.auth)
-    implementation(libs.room.ktx)
     implementation(libs.room.runtime)
     implementation(libs.work.runtime)
     ksp(libs.androidx.hilt.compiler)
-    ksp(libs.room.compiler)
     testImplementation(libs.glance.appwidget.testing)
-    testImplementation(libs.mockwebserver)
     testImplementation(libs.robolectric)
 
     implementation(libs.core.ktx)

@@ -1,6 +1,5 @@
 package com.msmobile.usagesync.usage
 
-import android.app.Application
 import com.msmobile.usagesync.storage.testStore
 import com.msmobile.usagesync.totals.Interval
 import com.msmobile.usagesync.usage.UsageEventType.LOCKED
@@ -12,12 +11,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
-@RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], application = Application::class)
 class UsageCollectorTest {
     private val store = testStore()
     private val source = FakeSource()

@@ -60,6 +60,9 @@ cd UsageSync
 ## Project Structure
 
 ```
+shared/src/
+├── jvmShared/                     # Storage, sync and usage logic, for Android and the JVM
+└── jvmTest/                       # Its unit tests
 app/src/
 ├── main/java/com/msmobile/usagesync/   # Feature packages, navigation, di, util, ui
 ├── test/                          # Unit tests (ViewModels, logic)
@@ -72,7 +75,7 @@ See [`AGENTS.md`](AGENTS.md) for architecture and conventions.
 ## Development
 
 ```bash
-./gradlew test                         # unit tests
+./gradlew test :shared:jvmTest         # unit tests
 ./gradlew validateDebugScreenshotTest  # screenshot tests
 ./gradlew updateDebugScreenshotTest    # regenerate screenshot references
 ```

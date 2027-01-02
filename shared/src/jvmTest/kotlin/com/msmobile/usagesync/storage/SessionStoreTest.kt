@@ -1,6 +1,5 @@
 package com.msmobile.usagesync.storage
 
-import android.app.Application
 import com.msmobile.usagesync.device.Device
 import com.msmobile.usagesync.device.DeviceKind
 import com.msmobile.usagesync.totals.Interval
@@ -9,12 +8,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
-@RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], application = Application::class)
 class SessionStoreTest {
     private val store = testStore()
     private val all = Interval(0, 10_000)

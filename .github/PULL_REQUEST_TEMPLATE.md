@@ -20,6 +20,6 @@
 ## ☑️ Checklist
 
 - [ ] Code compiles without errors
-- [ ] Tests pass locally (`./gradlew test validateDebugScreenshotTest`)
+- [ ] Tests pass locally (`./gradlew test :shared:jvmTest validateDebugScreenshotTest`)
 - [ ] UI changes tested on device/emulator and screenshot references regenerated
 - [ ] Follows the conventions in `AGENTS.md`
