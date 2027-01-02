@@ -1,7 +1,7 @@
-# Release Build — signed release APK + AAB from a release/<version> branch.
+# Release Build — signed release APK + AAB and the Windows installer from a release/<version> branch.
 # Tags the built commit and creates the GitHub Release.
 #
-# Secrets: KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEYSTORE_ALIAS
+# Secrets: KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEYSTORE_ALIAS, GOOGLE_DESKTOP_CLIENT_ID, GOOGLE_DESKTOP_CLIENT_SECRET
 # Variables: VERSION_CODE_OFFSET
 
 name: Release Build
@@ -17,6 +17,8 @@ jobs:
   build:
     name: Build Release
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
     permissions:
       contents: write
     steps:
@@ -96,3 +98,53 @@ jobs:
             app/build/outputs/apk/release/*.apk \
             app/build/outputs/bundle/release/*.aab \
             --title "$TAG" --generate-notes
+
+  windows:
+    name: Build Windows Installer
+    needs: build
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    env:
+      GOOGLE_DESKTOP_CLIENT_ID: ${{ secrets.GOOGLE_DESKTOP_CLIENT_ID }}
+      GOOGLE_DESKTOP_CLIENT_SECRET: ${{ secrets.GOOGLE_DESKTOP_CLIENT_SECRET }}
+    steps:
+      - name: Guard — without the OAuth client the app can't connect to Drive
+        shell: bash
+        run: |
+          if [ -z "$GOOGLE_DESKTOP_CLIENT_ID" ] || [ -z "$GOOGLE_DESKTOP_CLIENT_SECRET" ]; then
+            echo "ERROR: set the GOOGLE_DESKTOP_CLIENT_ID and GOOGLE_DESKTOP_CLIENT_SECRET secrets"; exit 1
+          fi
+
+      - name: Checkout the released commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.build.outputs.tag }}
+
+      - name: Set up JetBrains JDK 21
+        uses: actions/setup-java@v6
+        with:
+          java-version: '21'
+          distribution: 'jetbrains'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - name: Cache Gradle dependencies
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
+      - name: Build the installer
+        shell: bash
+        run: ./gradlew :desktop:packageMsi -Pcompose.desktop.verbose=true
+
+      - name: Add it to the GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ needs.build.outputs.tag }}" desktop/build/compose/binaries/main/msi/*.msi

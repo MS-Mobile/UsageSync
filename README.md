@@ -1,6 +1,6 @@
 # UsageSync
 
-One screen-time total across your Android devices.
+One screen-time total across your Android devices and Windows computers.
 
 UsageSync reads each device's own usage record, syncs it through a private folder in your Google Drive, and
 merges the times. When more than one is in use at once, that time counts once. Digital Wellbeing keeps doing
@@ -19,6 +19,15 @@ timers and app limits; UsageSync only measures.
 | Time per app, all devices together | Time per app on each device |
 |:---:|:---:|
 | <img src="docs/screenshots/apps-all-devices.png" width="240" alt="Time per app, all devices together" /> | <img src="docs/screenshots/apps-one-device.png" width="240" alt="Time per app on each device" /> |
+
+## Install on Windows
+
+Download the `.msi` from the [latest release](https://github.com/MS-Mobile/UsageSync/releases/latest) and open it. It needs
+no administrator rights. The installer isn't signed, so Windows may warn about an unknown publisher: choose **More info**,
+then **Run anyway**. To keep counting after a restart, turn on **Autostart** in the app's settings.
+
+A newer `.msi` updates the app and keeps its history. Uninstalling keeps the history too; to delete it, delete the folder
+`%LOCALAPPDATA%\UsageSync`.
 
 ## Google Drive setup
 
@@ -87,7 +96,8 @@ See [`AGENTS.md`](AGENTS.md) for architecture and conventions.
 
 ```bash
 ./gradlew test :shared:jvmTest         # unit tests
-./gradlew :desktop:run                 # run the Windows app (in development)
+./gradlew :desktop:run                 # run the Windows app
+./gradlew :desktop:packageMsi          # build its installer; needs a JDK with jpackage, which Android Studio's lacks
 ./gradlew validateDebugScreenshotTest  # screenshot tests
 ./gradlew updateDebugScreenshotTest    # regenerate screenshot references
 ```

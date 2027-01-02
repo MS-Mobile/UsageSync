@@ -10,12 +10,13 @@
 <main>
 <p><a href="./">UsageSync</a></p>
 <h1>Privacy policy</h1>
-<p class="muted">Last updated December 24, 2026</p>
+<p class="muted">Last updated January 2, 2027</p>
 <p>UsageSync keeps your data on your devices and in your own Google Drive. MS Mobile, which makes the app, never receives it.</p>
 <h2>What the app uses</h2>
 <ul>
-<li><strong>App usage:</strong> which app was open and when, read from Android's own usage record after you allow it. Never what you do inside an app.</li>
-<li><strong>Device details:</strong> the device's name and model, whether it is a phone or a tablet, when it last updated, and an identifier made from Android's device ID that tells your devices apart.</li>
+<li><strong>App usage:</strong> which app was open and when, read from Android's own usage record after you allow it. On Windows, the app itself notes which program is in front and when, never window titles or content. Never what you do inside an app.</li>
+<li><strong>Being away, on Windows only:</strong> when the mouse or keyboard was last used, to stop counting while you are away. Never what you type.</li>
+<li><strong>Device details:</strong> the device's name and model, whether it is a phone, a tablet or a computer, when it last updated, and an identifier made from the ID that Android or Windows gives the device, which tells your devices apart.</li>
 </ul>
 <h2>Google Drive</h2>
 <p>If you connect Google Drive, the app saves the data above in a private folder that Drive reserves for UsageSync, and reads what your other devices saved there. The permission it asks for (<code>drive.appdata</code>) gives no access to your other files. You sign in through Google, so the app never sees your password.</p>
@@ -25,7 +26,7 @@
 <h2>Keeping and deleting your data</h2>
 <p>Usage history is kept until you delete it:</p>
 <ul>
-<li>Uninstalling the app deletes the data on that device.</li>
+<li>On Android, uninstalling the app deletes the data on that device. On Windows, delete the folder <code>%LOCALAPPDATA%\UsageSync</code> after uninstalling.</li>
 <li>Removing a device in the app's settings deletes that device's history from Google Drive. The device you remove it on keeps its own history.</li>
 <li>To delete everything in Drive, open Google Drive on the web, go to Settings, then Manage apps, and delete the hidden app data for UsageSync.</li>
 <li>To stop access, remove UsageSync from the <a href="https://myaccount.google.com/connections">apps connected to your Google Account</a>.</li>

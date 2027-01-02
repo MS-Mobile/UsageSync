@@ -36,7 +36,7 @@ auto-merge when the PR Build passes. Add new dependencies only through `gradle/l
 
 1. Run **Cut Release** (optionally with a version) → `release/<version>` + bump PR on `master`.
 2. Merge the bump PR.
-3. Run **Release Build** on `release/<version>` → signed APK/AAB, tag `v<version>+<code>`, GitHub Release.
+3. Run **Release Build** on `release/<version>` → signed APK/AAB, Windows installer, tag `v<version>+<code>`, GitHub Release.
 
 ### Required repository settings
 
@@ -45,4 +45,5 @@ auto-merge when the PR Build passes. Add new dependencies only through `gradle/l
 | Secret | `WORKFLOW_TOKEN` (PAT, `contents` + `pull_requests` write; also as a Dependabot secret) | Cut Release, Regenerate Screenshots, Auto-merge |
 | Secret | `KEYSTORE_BASE64` (`base64 -w0 release.jks`) | Release Build |
 | Secret | `KEYSTORE_PASSWORD`, `KEYSTORE_ALIAS` | Release Build |
+| Secret | `GOOGLE_DESKTOP_CLIENT_ID`, `GOOGLE_DESKTOP_CLIENT_SECRET` | Release Build (Windows installer) |
 | Variable | `VERSION_CODE_OFFSET` (above the last code published on Play) | Release Build |
