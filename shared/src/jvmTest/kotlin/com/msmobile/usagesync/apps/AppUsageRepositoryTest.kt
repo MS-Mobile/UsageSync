@@ -61,6 +61,20 @@ class AppUsageRepositoryTest {
     }
 
     @Test
+    fun `the same app on a phone and a computer is one entry with one rank`() = runBlocking {
+        val onPhone = listOf(Session("com.android.chrome", day.start, day.start + 60))
+        val onComputer = listOf(Session("chrome.exe", day.start + 40, day.start + 90))
+        store.replaceRemoteDay("phone", day, onPhone, mapOf("com.android.chrome" to "Chrome"), "file1", "md5")
+        store.replaceRemoteDay("pc", day, onComputer, mapOf("chrome.exe" to "Google Chrome"), "file2", "md5")
+        val repository = createRepository(installed = "com.android.chrome" to "Chrome")
+
+        val used = repository.today(listOf("phone", "pc")).single()
+        assertEquals(Triple("com.android.chrome", "Chrome", 90L), Triple(used.app, used.name, used.time))
+        val top = repository.top(listOf("phone", "pc"), count = 3)
+        assertEquals(listOf(0, 0), listOf("phone", "pc").map { top.rankOf(repository.slices(it).single().app) })
+    }
+
+    @Test
     fun `slices follow the day in order and join repeated use of an app`() = runBlocking {
         store.insert(
             "aa",
@@ -86,6 +100,6 @@ class AppUsageRepositoryTest {
             on { zoneId() } doReturn ZoneOffset.UTC
         }
         val dispatchers = DispatcherProvider(mainDispatcherRule.dispatcher, mainDispatcherRule.dispatcher)
-        return AppUsageRepository(store, catalog, IntervalMerger(), time, dispatchers)
+        return AppUsageRepository(store, catalog, AppMatcher(), IntervalMerger(), time, dispatchers)
     }
 }

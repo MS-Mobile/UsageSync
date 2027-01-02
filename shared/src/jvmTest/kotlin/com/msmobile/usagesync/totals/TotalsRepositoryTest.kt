@@ -1,6 +1,7 @@
 package com.msmobile.usagesync.totals
 
 import com.msmobile.usagesync.apps.AppCatalog
+import com.msmobile.usagesync.apps.AppMatcher
 import com.msmobile.usagesync.apps.AppUsageRepository
 import com.msmobile.usagesync.device.Device
 import com.msmobile.usagesync.device.DeviceChecks
@@ -41,7 +42,7 @@ class TotalsRepositoryTest {
             on { zoneId() } doReturn ZoneId.of("America/Sao_Paulo")
         }
         val dispatchers = DispatcherProvider(Dispatchers.Unconfined, Dispatchers.Unconfined)
-        val appUsage = AppUsageRepository(store, mock<AppCatalog>(), IntervalMerger(), time, dispatchers)
+        val appUsage = AppUsageRepository(store, mock<AppCatalog>(), AppMatcher(), IntervalMerger(), time, dispatchers)
         val repository = TotalsRepository(store, ownDevice, checks, IntervalMerger(), time, appUsage)
         repository.reload()
 
