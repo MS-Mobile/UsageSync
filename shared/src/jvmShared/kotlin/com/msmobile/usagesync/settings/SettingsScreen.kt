@@ -184,15 +184,17 @@ private fun SettingsScreenContent(
                         action = turnOn,
                         onAction = onOpenBattery,
                     )
-                    if (uiState.showAutostart) {
-                        SettingCard(
-                            title = stringResource(Res.string.autostart_title),
-                            text = stringResource(Res.string.autostart_text),
-                            isDone = uiState.isAutostartOpened,
-                            action = turnOn,
-                            onAction = onOpenAutostart,
-                        )
-                    }
+                }
+                if (uiState.showAutostart) {
+                    SettingCard(
+                        title = stringResource(Res.string.autostart_title),
+                        text = stringResource(Res.string.autostart_text),
+                        isDone = uiState.isAutostartOn,
+                        action = turnOn,
+                        onAction = onOpenAutostart,
+                    )
+                }
+                if (uiState.needsSetup) {
                     SettingCard(
                         title = stringResource(Res.string.settings_time),
                         text = stringResource(Res.string.settings_time_text),

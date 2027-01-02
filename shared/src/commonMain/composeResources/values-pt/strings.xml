@@ -22,7 +22,7 @@
     <string name="background_title">Funcionar em segundo plano</string>
     <string name="background_text">Alguns segundos a cada 15 minutos</string>
     <string name="autostart_title">Início automático</string>
-    <string name="autostart_text">A Xiaomi exige este também</string>
+    <string name="autostart_text">Mantém o UsageSync funcionando depois de reiniciar</string>
     <string name="turn_on">Ativar</string>
     <string name="done">Pronto</string>
     <string name="drive_failed">Não foi possível conectar ao Google Drive. Verifique sua conexão e tente de novo.</string>

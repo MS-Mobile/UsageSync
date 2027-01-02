@@ -97,7 +97,7 @@ private fun runApp(directories: AppDirectories, isWindowOpen: Boolean) {
 private fun ApplicationScope.AppTray(component: DesktopComponent, total: String?, onOpen: () -> Unit) {
     val autoStart = remember { component.autoStart() }
     val placement = component.widgetPlacement()
-    var opensAtLogin by remember { mutableStateOf(autoStart.isEnabled()) }
+    val opensAtSignIn by autoStart.isEnabled.collectAsState()
     val open = stringResource(Res.string.tray_open)
     val refresh = stringResource(Res.string.tray_refresh)
     val widget = stringResource(Res.string.tray_widget)
@@ -113,10 +113,7 @@ private fun ApplicationScope.AppTray(component: DesktopComponent, total: String?
             Item(refresh, onClick = component.refreshLoop()::refreshNow)
             CheckboxItem(widget, checked = placement.isShown, onCheckedChange = placement::show)
             if (autoStart.isAvailable) {
-                CheckboxItem(atSignIn, checked = opensAtLogin, onCheckedChange = {
-                    autoStart.setEnabled(it)
-                    opensAtLogin = autoStart.isEnabled()
-                })
+                CheckboxItem(atSignIn, checked = opensAtSignIn, onCheckedChange = autoStart::setEnabled)
             }
             Item(quit, onClick = ::exitApplication)
         },

@@ -24,7 +24,7 @@
     <string name="background_title">Run in the background</string>
     <string name="background_text">A few seconds every 15 minutes</string>
     <string name="autostart_title">Autostart</string>
-    <string name="autostart_text">Xiaomi needs this one too</string>
+    <string name="autostart_text">Keeps UsageSync running after a restart</string>
     <string name="turn_on">Turn on</string>
     <string name="done">Done</string>
     <string name="drive_failed">Couldn't connect to Google Drive. Check your connection and try again.</string>

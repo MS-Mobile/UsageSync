@@ -8,7 +8,7 @@ class SettingsPreviewConfigProvider : PreviewParameterProvider<SettingsPreviewCo
     private val ready = base.copy(
         hasUsageAccess = true,
         isBatteryUnrestricted = true,
-        isAutostartOpened = true,
+        isAutostartOn = true,
         hasAutomaticTime = true,
         otherDevices = listOf(SettingsViewModel.OtherDevice("bb", "Tablet", "23/12 14:10")),
         syncStatus = SyncStatus.OK,
@@ -23,11 +23,12 @@ class SettingsPreviewConfigProvider : PreviewParameterProvider<SettingsPreviewCo
             "Removing a device",
             ready.copy(otherDevices = ready.otherDevices.map { it.copy(isRemoving = true) }),
         ),
-        SettingsPreviewConfig("Nothing needs setup", ready.copy(needsSetup = false)),
+        SettingsPreviewConfig("Nothing needs setup", ready.copy(needsSetup = false, showAutostart = false)),
         SettingsPreviewConfig(
             "Device with a model",
             ready.copy(otherDevices = ready.otherDevices.map { it.copy(name = "Sofa tablet", model = "SM-X730") }),
         ),
+        SettingsPreviewConfig("Only autostart needs setup", ready.copy(needsSetup = false, isAutostartOn = false)),
     )
 
     override fun getDisplayName(index: Int): String = values.elementAt(index).configName

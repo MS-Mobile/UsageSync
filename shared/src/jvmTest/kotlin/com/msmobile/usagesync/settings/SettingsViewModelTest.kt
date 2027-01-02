@@ -99,17 +99,34 @@ class SettingsViewModelTest {
         verifyBlocking(requireNotNull(widgetRef.value)) { update() }
     }
 
+    @Test
+    fun `autostart shows what the system says, or else whether it was opened`() {
+        fun isOn(system: Boolean?, opened: Boolean): Boolean {
+            val viewModel = createViewModel(isAutostartOn = system, autostartOpened = opened)
+            viewModel.onEvent(UiEvent.Resumed)
+            return viewModel.uiState.value.isAutostartOn
+        }
+        assertFalse(isOn(system = false, opened = true))
+        assertTrue(isOn(system = true, opened = false))
+        assertTrue(isOn(system = null, opened = true))
+    }
+
     private fun createViewModel(
         hasUsageAccess: Boolean = false,
         status: SyncStatus = SyncStatus.NEVER,
         removalFails: Boolean = false,
+        isAutostartOn: Boolean? = null,
+        autostartOpened: Boolean = false,
         deletion: CompletableDeferred<Unit> = CompletableDeferred(Unit),
         engineRef: MockReferenceHolder<SyncEngine>? = null,
         widgetRef: MockReferenceHolder<WidgetUpdater>? = null,
     ): SettingsViewModel {
-        val checks = mock<DeviceChecks> { on { hasUsageAccess() } doReturn hasUsageAccess }
+        val checks = mock<DeviceChecks> {
+            on { hasUsageAccess() } doReturn hasUsageAccess
+            on { this.isAutostartOn() } doReturn isAutostartOn
+        }
         val store = mock<SessionStore> {
-            onBlocking { state() } doReturn AppState(syncStatus = status)
+            onBlocking { state() } doReturn AppState(syncStatus = status, autostartOpened = autostartOpened)
             onBlocking { devices() } doReturn listOf(Device("bb", "Tablet", DeviceKind.TABLET, 5))
         }
         val ownDevice = mock<OwnDevice> {
