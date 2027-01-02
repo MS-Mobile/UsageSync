@@ -77,7 +77,7 @@ From the docs:
 3. **Only names are stored**: file name, path (local only) and program description. Never window titles.
 4. **No iOS and no web**, so shared code may use JVM libraries.
 5. **Room stays on 2.8.5.** Room 3 is a separate change.
-6. **The widget on Windows is a small frameless window** on the desktop, not an entry in Windows' own widgets board, which can't show Compose.
+6. **The widget on Windows is a small frameless window** on the desktop, not an entry in Windows' own widgets board, which can't show Compose. The desktop owns it, so "Show desktop" doesn't hide it.
 
 ## Stacked pull requests
 
@@ -1574,7 +1574,7 @@ dependencies {
 
 compose.desktop {
     application {
-        mainClass = "com.msmobile.usagesync.MainKt"
+        mainClass = "com.msmobile.usagesync.DesktopMainKt"
         // SQLite and JNA load native libraries.
         jvmArgs += "--enable-native-access=ALL-UNNAMED"
     }
@@ -1716,15 +1716,7 @@ class UsageRecorderTest {
     }
 
     private suspend fun sessions(): List<Session> =
-        SessionBuilder().build(RecordedUsageEventSource(dao, NoMonitor).events(0, 2 * HOUR), 2 * HOUR, emptySet())
-
-    private object NoMonitor : UsageMonitor {
-        override val systemApps = emptySet<String>()
-        override fun currentApp() = null
-        override fun lastInput() = 0L
-        override fun isDisplayKeptOn() = false
-        override fun start(onSignal: (UsageSignal) -> Unit) = Unit
-    }
+        SessionBuilder().build(RecordedUsageEventSource(dao).events(0, 2 * HOUR), 2 * HOUR, emptySet())
 
     private companion object {
         const val MINUTE = 60 * 1000L
@@ -1759,7 +1751,7 @@ import com.msmobile.usagesync.apps.SeenApp
 sealed interface UsageSignal {
     val at: Long
 
-    /** [app] is null while the desktop or the taskbar has the focus. */
+    /** [app] is null while the desktop, the taskbar, Start or an overlay has the focus. */
     data class ForegroundChanged(override val at: Long, val app: SeenApp?) : UsageSignal
     data class Locked(override val at: Long) : UsageSignal
     data class Unlocked(override val at: Long) : UsageSignal
@@ -1783,9 +1775,7 @@ import com.msmobile.usagesync.apps.SeenApp
 
 /** The only thing a desktop system has to provide for usage to be recorded. */
 interface UsageMonitor {
-    /** Parts of the system that take the focus by themselves or only lead to another app. */
-    val systemApps: Set<String>
-
+    /** The app in use, or null when the window in use belongs to the system or is an overlay. */
     fun currentApp(): SeenApp?
 
     /** When the mouse, keyboard or touchscreen was last used. Never what was typed. */
@@ -2031,12 +2021,12 @@ import javax.inject.Inject
 
 class RecordedUsageEventSource @Inject constructor(
     private val dao: RecorderDao,
-    private val monitor: UsageMonitor,
 ) : UsageEventSource {
     override suspend fun events(from: Long, until: Long): List<UsageEvent> =
         dao.events(from, until).map { UsageEvent(it.timestamp, it.type, it.app, activity = "") }
 
-    override fun ignoredApps(apps: Set<String>): Set<String> = apps intersect monitor.systemApps
+    /** Only apps the user opened are recorded in the first place. */
+    override fun ignoredApps(apps: Set<String>): Set<String> = emptySet()
 }
 ```
 
@@ -2130,16 +2120,33 @@ import com.sun.jna.ptr.PointerByReference
 import java.io.File
 import javax.inject.Inject
 
-/** Finds the program behind the window in use. */
+/** Finds the program behind the window in use, or nothing when that window is not an app the user opened. */
 class ForegroundAppReader @Inject constructor() {
-    fun read(): SeenApp? = User32.INSTANCE.GetForegroundWindow()?.let(::appOf)
+    fun read(): SeenApp? =
+        User32.INSTANCE.GetForegroundWindow()?.takeIf(User32.INSTANCE::IsWindowVisible)?.let(::appOf)
 
+    /** [window] may still be invisible: Windows brings a new window to the front just before showing it. */
     fun appOf(window: HWND): SeenApp? {
-        if (className(window) in SHELL_WINDOWS) return null
-        val path = processPath(window) ?: return null
+        // A dialog counts for the app that opened it, even when another program draws it.
+        val main = User32.INSTANCE.GetAncestor(window, WinUser.GA_ROOTOWNER) ?: window
+        if (isPartOfWindows(main)) return null
+        if (processId(main) == ProcessHandle.current().pid().toInt()) return OWN_APP
+        val path = processPath(main) ?: return null
         val isStoreApp = File(path).name.equals(STORE_APP_FRAME, ignoreCase = true)
-        val file = File(if (isStoreApp) storeAppPath(window) ?: path else path)
+        // A Store app that is still opening has only the frame.
+        val file = File(if (isStoreApp) storeAppPath(main) ?: return null else path)
         return SeenApp(file.name.lowercase(), description(file.path) ?: file.nameWithoutExtension, file.path)
+    }
+
+    /**
+     * Tells by the window, not by the program. Windows leaves tool windows out of the taskbar and Alt+Tab: overlays, the
+     * desktop, the taskbar itself. Start, Search, notifications and the lock screen are bare core windows, while a Store
+     * app always has a frame around its own.
+     */
+    private fun isPartOfWindows(window: HWND): Boolean {
+        val style = User32.INSTANCE.GetWindowLong(window, WinUser.GWL_EXSTYLE)
+        val isTool = style and (WS_EX_TOOLWINDOW or WS_EX_NOACTIVATE) != 0 && style and WS_EX_APPWINDOW == 0
+        return isTool || className(window) == CORE_WINDOW
     }
 
     /** Some Store apps run inside a frame that belongs to Windows: the app itself owns a window within it. */
@@ -2158,11 +2165,12 @@ class ForegroundAppReader @Inject constructor() {
         return String(buffer, 0, User32.INSTANCE.GetClassName(window, buffer, buffer.size).coerceAtLeast(0))
     }
 
+    private fun processId(window: HWND): Int =
+        IntByReference().also { User32.INSTANCE.GetWindowThreadProcessId(window, it) }.value
+
     private fun processPath(window: HWND): String? {
-        val processId = IntByReference()
-        User32.INSTANCE.GetWindowThreadProcessId(window, processId)
         val access = WinNT.PROCESS_QUERY_LIMITED_INFORMATION
-        val process = Kernel32.INSTANCE.OpenProcess(access, false, processId.value) ?: return null
+        val process = Kernel32.INSTANCE.OpenProcess(access, false, processId(window)) ?: return null
         return try {
             val buffer = CharArray(1024)
             val length = IntByReference(buffer.size)
@@ -2193,15 +2201,13 @@ class ForegroundAppReader @Inject constructor() {
 
     private companion object {
         const val STORE_APP_FRAME = "ApplicationFrameHost.exe"
+        const val CORE_WINDOW = "Windows.UI.Core.CoreWindow"
+        const val WS_EX_TOOLWINDOW = 0x00000080
+        const val WS_EX_APPWINDOW = 0x00040000
+        const val WS_EX_NOACTIVATE = 0x08000000
 
-        /** The desktop, the taskbar and the Alt+Tab view. All belong to explorer.exe, like File Explorer windows. */
-        val SHELL_WINDOWS = setOf(
-            "Progman",
-            "WorkerW",
-            "Shell_TrayWnd",
-            "Shell_SecondaryTrayWnd",
-            "XamlExplorerHostIslandWindow",
-        )
+        /** Run from Gradle, this app's program is java.exe. */
+        val OWN_APP = SeenApp("usagesync.exe", "UsageSync", ProcessHandle.current().info().command().orElse(""))
     }
 }
 ```
@@ -2235,18 +2241,6 @@ class WindowsUsageMonitor @Inject constructor(
     private val reader: ForegroundAppReader,
     private val dateTimeProvider: DateTimeProvider,
 ) : UsageMonitor {
-    override val systemApps = setOf(
-        "applicationframehost.exe",
-        "consent.exe",
-        "lockapp.exe",
-        "logonui.exe",
-        "searchhost.exe",
-        "shellexperiencehost.exe",
-        "shellhost.exe",
-        "startmenuexperiencehost.exe",
-        "textinputhost.exe",
-    )
-
     // Windows keeps only a native pointer to these, so they must stay referenced here or they are garbage collected.
     private var windowProcedure: WinUser.WindowProc? = null
     private var foregroundHook: WinUser.WinEventProc? = null
@@ -2495,19 +2489,25 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.window.DialogState
 import androidx.compose.ui.window.DialogWindow
 import com.msmobile.usagesync.today.TodayUiState
+import com.sun.jna.Native
+import com.sun.jna.platform.win32.User32
+import com.sun.jna.platform.win32.WinDef.HWND
 import java.awt.MouseInfo
 import java.awt.Point
+import java.awt.Window
 
 /** The shared widget in a window without a frame. It moves by dragging and is resized at its edges. */
 @Composable
 fun WidgetWindow(state: TodayUiState, opacity: Int, window: DialogState, onOpen: (WidgetTarget) -> Unit) {
     DialogWindow(onCloseRequest = {}, state = window, title = "UsageSync", undecorated = true, transparent = true) {
         val frame = this.window
+        LaunchedEffect(frame) { frame.attachToDesktop() }
         val drag = Modifier.pointerInput(Unit) {
             var grip = Point()
             detectDragGestures(
@@ -2526,6 +2526,14 @@ fun WidgetWindow(state: TodayUiState, opacity: Int, window: DialogState, onOpen:
         }
     }
 }
+
+/** "Show desktop" hides every window except those the desktop owns. */
+private fun Window.attachToDesktop() {
+    val desktop = User32.INSTANCE.FindWindow("Progman", null) ?: return
+    User32.INSTANCE.SetWindowLongPtr(HWND(Native.getWindowPointer(this)), GWLP_HWNDPARENT, desktop.pointer)
+}
+
+private const val GWLP_HWNDPARENT = -8
 ```
 
 `DESK/platform/DesktopPlatform.kt`:
@@ -2653,9 +2661,52 @@ interface DesktopComponent : ViewModels {
 }
 ```
 
-`DESK/Main.kt`. New strings, in both languages: `tray_open` (Open / Abrir), `tray_refresh` (Refresh / Atualizar), `tray_widget` (Show widget / Mostrar widget), `tray_autostart` (Open at sign-in / Abrir ao entrar no Windows), `tray_quit` (Quit / Sair).
+`DESK/DesktopMain.kt` (`:shared` already has a `Main.kt` in this package, and the class names would clash). New strings, in both languages: `tray_open` (Open / Abrir), `tray_refresh` (Refresh / Atualizar), `tray_widget` (Show widget / Mostrar widget), `tray_autostart` (Open at sign-in / Abrir ao entrar no Windows), `tray_quit` (Quit / Sair).
 
 ```kotlin
+package com.msmobile.usagesync
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.window.ApplicationScope
+import androidx.compose.ui.window.Tray
+import androidx.compose.ui.window.Window
+import androidx.compose.ui.window.application
+import androidx.compose.ui.window.rememberWindowState
+import com.msmobile.usagesync.di.DaggerDesktopComponent
+import com.msmobile.usagesync.di.DesktopComponent
+import com.msmobile.usagesync.resources.Res
+import com.msmobile.usagesync.resources.tray_autostart
+import com.msmobile.usagesync.resources.tray_open
+import com.msmobile.usagesync.resources.tray_quit
+import com.msmobile.usagesync.resources.tray_refresh
+import com.msmobile.usagesync.resources.tray_widget
+import com.msmobile.usagesync.resources.widget_today
+import com.msmobile.usagesync.ui.theme.PhoneOchre
+import com.msmobile.usagesync.ui.theme.TabletBlue
+import com.msmobile.usagesync.widget.WidgetTarget
+import com.msmobile.usagesync.widget.WidgetWindow
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.stringResource
+import java.nio.channels.FileChannel
+import java.nio.file.StandardOpenOption
+
 fun main(args: Array<String>) {
     val directories = AppDirectories.current()
     val lockFile = directories.data.resolve("lock")
@@ -2681,19 +2732,30 @@ private fun runApp(directories: AppDirectories, isWindowOpen: Boolean) {
         val content by remember { model.content }.collectAsState(null)
         var isOpen by remember { mutableStateOf(isWindowOpen) }
         var openApps by remember { mutableStateOf(false) }
+        var timesOpened by remember { mutableIntStateOf(0) }
+        val open: () -> Unit = {
+            isOpen = true
+            timesOpened++
+        }
 
         if (isOpen) {
-            Window(onCloseRequest = { isOpen = false }, title = "UsageSync", icon = TrayIcon) {
+            val windowState = rememberWindowState()
+            Window(onCloseRequest = { isOpen = false }, state = windowState, title = "UsageSync", icon = TrayIcon) {
+                // The window may already be open, but minimized or behind others.
+                LaunchedEffect(timesOpened) {
+                    windowState.isMinimized = false
+                    window.toFront()
+                }
                 Main(component, component.platform(), openApps, onAppsOpened = { openApps = false })
             }
         }
         content?.takeIf { placement.isShown }?.let {
             WidgetWindow(it.state, it.opacity, placement.window, onOpen = { target ->
                 openApps = target == WidgetTarget.APPS
-                isOpen = true
+                open()
             })
         }
-        AppTray(component, total = content?.state?.combined, onOpen = { isOpen = true })
+        AppTray(component, total = content?.state?.combined, onOpen = open)
     }
 }
 

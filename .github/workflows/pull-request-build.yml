@@ -52,7 +52,7 @@ jobs:
             gradle-
 
       - name: Build Debug and Run Tests
-        run: ./gradlew assembleDebug test :shared:jvmTest validateDebugScreenshotTest
+        run: ./gradlew assembleDebug test :shared:jvmTest :desktop:compileKotlin validateDebugScreenshotTest
 
       - name: Upload Test Results
         uses: actions/upload-artifact@v7
