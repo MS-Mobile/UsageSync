@@ -64,6 +64,7 @@
     <string name="settings_drive">Google Drive</string>
     <string name="settings_time">Automatic date and time</string>
     <string name="settings_time_text">A wrong clock distorts the combined time</string>
+    <string name="settings_sign_in_text">Keeps counting your time and shows the widget after a restart</string>
     <string name="settings_widget">Widget</string>
     <string name="settings_add">Add</string>
     <string name="settings_opacity">Widget opacity</string>

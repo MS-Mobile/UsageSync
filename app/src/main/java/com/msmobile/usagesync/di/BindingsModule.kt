@@ -9,6 +9,8 @@ import com.msmobile.usagesync.device.SystemDeviceIdentity
 import com.msmobile.usagesync.drive.AccessTokenProvider
 import com.msmobile.usagesync.drive.DriveSignIn
 import com.msmobile.usagesync.drive.GoogleAuthorization
+import com.msmobile.usagesync.platform.AutoStart
+import com.msmobile.usagesync.platform.SystemAutoStart
 import com.msmobile.usagesync.refresh.RefreshScheduler
 import com.msmobile.usagesync.refresh.WidgetUpdater
 import com.msmobile.usagesync.refresh.WorkRefreshScheduler
@@ -51,4 +53,7 @@ interface BindingsModule {
 
     @Binds
     fun logger(logger: SystemLogger): Logger
+
+    @Binds
+    fun autoStart(autoStart: SystemAutoStart): AutoStart
 }

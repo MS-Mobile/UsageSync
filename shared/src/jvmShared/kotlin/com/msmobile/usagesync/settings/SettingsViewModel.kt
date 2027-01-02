@@ -6,6 +6,7 @@ import com.msmobile.usagesync.device.Device
 import com.msmobile.usagesync.device.DeviceChecks
 import com.msmobile.usagesync.device.OwnDevice
 import com.msmobile.usagesync.drive.DriveAuthException
+import com.msmobile.usagesync.platform.AutoStart
 import com.msmobile.usagesync.refresh.Refresher
 import com.msmobile.usagesync.refresh.WidgetUpdater
 import com.msmobile.usagesync.storage.SessionStore
@@ -28,6 +29,7 @@ class SettingsViewModel @Inject constructor(
     private val syncEngine: SyncEngine,
     private val refresher: Refresher,
     private val widgetUpdater: WidgetUpdater,
+    private val autoStart: AutoStart,
     private val dateTimeProvider: DateTimeProvider,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(UiState())
@@ -36,11 +38,18 @@ class SettingsViewModel @Inject constructor(
     /** Devices whose files are still being deleted from Drive. */
     private val removing = mutableSetOf<String>()
 
+    init {
+        viewModelScope.launch {
+            autoStart.isEnabled.collect { isEnabled -> _uiState.update { it.copy(opensAtSignIn = isEnabled) } }
+        }
+    }
+
     fun onEvent(event: UiEvent) {
         when (event) {
             UiEvent.Resumed -> viewModelScope.launch { load() }
             UiEvent.DriveConnected -> viewModelScope.launch { refresh() }
             UiEvent.AutostartOpened -> onAutostartOpened()
+            is UiEvent.OpenAtSignInChanged -> autoStart.setEnabled(event.isEnabled)
             is UiEvent.NameSaved -> onNameSaved(event.name)
             is UiEvent.WidgetOpacityChanged -> onWidgetOpacityChanged(event.percent)
             is UiEvent.RemoveClicked -> _uiState.update { it.copy(deviceToRemove = event.device) }
@@ -139,6 +148,7 @@ class SettingsViewModel @Inject constructor(
         data object Resumed : UiEvent()
         data object DriveConnected : UiEvent()
         data object AutostartOpened : UiEvent()
+        data class OpenAtSignInChanged(val isEnabled: Boolean) : UiEvent()
         data class NameSaved(val name: String) : UiEvent()
         data class WidgetOpacityChanged(val percent: Int) : UiEvent()
         data class RemoveClicked(val device: OtherDevice) : UiEvent()
@@ -160,7 +170,7 @@ class SettingsViewModel @Inject constructor(
         val model: String? = null,
     )
 
-    /** Without [needsSetup] there are no system settings to change. */
+    /** Without [needsSetup] there are no system settings to change. [opensAtSignIn] is null when it can't be changed. */
     data class UiState(
         val needsSetup: Boolean = true,
         val hasUsageAccess: Boolean = false,
@@ -168,6 +178,7 @@ class SettingsViewModel @Inject constructor(
         val showAutostart: Boolean = false,
         val isAutostartOpened: Boolean = false,
         val hasAutomaticTime: Boolean = false,
+        val opensAtSignIn: Boolean? = null,
         val deviceName: String = "",
         val widgetOpacity: Int = 100,
         val otherDevices: List<OtherDevice> = emptyList(),

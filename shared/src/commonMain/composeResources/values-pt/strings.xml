@@ -62,6 +62,7 @@
     <string name="settings_drive">Google Drive</string>
     <string name="settings_time">Data e hora automáticas</string>
     <string name="settings_time_text">Um relógio errado distorce o tempo total</string>
+    <string name="settings_sign_in_text">Continua contando seu tempo e mostra o widget depois de reiniciar</string>
     <string name="settings_widget">Widget</string>
     <string name="settings_add">Adicionar</string>
     <string name="settings_opacity">Opacidade do widget</string>

@@ -28,6 +28,7 @@ class SettingsPreviewConfigProvider : PreviewParameterProvider<SettingsPreviewCo
             "Device with a model",
             ready.copy(otherDevices = ready.otherDevices.map { it.copy(name = "Sofa tablet", model = "SM-X730") }),
         ),
+        SettingsPreviewConfig("Opens at sign-in", ready.copy(needsSetup = false, opensAtSignIn = true)),
     )
 
     override fun getDisplayName(index: Int): String = values.elementAt(index).configName

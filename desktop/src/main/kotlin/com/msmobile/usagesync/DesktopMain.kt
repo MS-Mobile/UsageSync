@@ -21,6 +21,7 @@ import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import com.msmobile.usagesync.di.DaggerDesktopComponent
 import com.msmobile.usagesync.di.DesktopComponent
+import com.msmobile.usagesync.platform.WindowsAutoStart
 import com.msmobile.usagesync.resources.Res
 import com.msmobile.usagesync.resources.tray_autostart
 import com.msmobile.usagesync.resources.tray_open
@@ -46,7 +47,7 @@ fun main(args: Array<String>) {
     val lockFile = directories.data.resolve("lock")
     // Two running copies would record everything twice. An unreferenced channel is closed, so keep it for the whole run.
     FileChannel.open(lockFile, StandardOpenOption.CREATE, StandardOpenOption.WRITE).use { channel ->
-        if (channel.tryLock() != null) runApp(directories, isWindowOpen = AutoStart.BACKGROUND !in args)
+        if (channel.tryLock() != null) runApp(directories, isWindowOpen = WindowsAutoStart.BACKGROUND !in args)
     }
 }
 
@@ -97,7 +98,7 @@ private fun runApp(directories: AppDirectories, isWindowOpen: Boolean) {
 private fun ApplicationScope.AppTray(component: DesktopComponent, total: String?, onOpen: () -> Unit) {
     val autoStart = remember { component.autoStart() }
     val placement = component.widgetPlacement()
-    var opensAtLogin by remember { mutableStateOf(autoStart.isEnabled()) }
+    val opensAtSignIn by autoStart.isEnabled.collectAsState()
     val open = stringResource(Res.string.tray_open)
     val refresh = stringResource(Res.string.tray_refresh)
     val widget = stringResource(Res.string.tray_widget)
@@ -112,12 +113,7 @@ private fun ApplicationScope.AppTray(component: DesktopComponent, total: String?
             Item(open, onClick = onOpen)
             Item(refresh, onClick = component.refreshLoop()::refreshNow)
             CheckboxItem(widget, checked = placement.isShown, onCheckedChange = placement::show)
-            if (autoStart.isAvailable) {
-                CheckboxItem(atSignIn, checked = opensAtLogin, onCheckedChange = {
-                    autoStart.setEnabled(it)
-                    opensAtLogin = autoStart.isEnabled()
-                })
-            }
+            opensAtSignIn?.let { CheckboxItem(atSignIn, checked = it, onCheckedChange = autoStart::setEnabled) }
             Item(quit, onClick = ::exitApplication)
         },
     )
