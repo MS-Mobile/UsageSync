@@ -13,7 +13,8 @@ import javax.inject.Inject
 
 class TodayUiStateMapper @Inject constructor() {
     fun map(summary: TodaySummary, zone: ZoneId): TodayUiState {
-        val devices = summary.devices.take(1) + summary.devices.drop(1).sortedByDescending { it.total }
+        // The ID settles ties, so that every device shows the same order.
+        val devices = summary.devices.sortedWith(compareByDescending<TodaySummary.DeviceTotal> { it.total }.thenBy { it.device.id })
         val sharedLength = summary.shared.sumOf { it.length }
         val rows = devices.map { deviceRow(it, summary, zone) }
         return TodayUiState(

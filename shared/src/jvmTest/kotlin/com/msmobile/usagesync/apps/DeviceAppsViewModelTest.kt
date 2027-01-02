@@ -56,7 +56,7 @@ class DeviceAppsViewModelTest {
             on { this.today } doReturn this@DeviceAppsViewModelTest.today
             onBlocking { reload() } doSuspendableAnswer { this@DeviceAppsViewModelTest.today.value = summary() }
         }
-        val usage = mock<AppUsageRepository> { onBlocking { today(deviceId?.let(::listOf) ?: listOf("aa", "bb")) } doReturn apps }
+        val usage = mock<AppUsageRepository> { onBlocking { today(deviceId?.let(::listOf) ?: listOf("bb", "aa")) } doReturn apps }
         val time = mock<DateTimeProvider> { on { zoneId() } doReturn ZoneOffset.UTC }
         return DeviceAppsViewModel(deviceId, totals, usage, TodayUiStateMapper(), time)
     }
