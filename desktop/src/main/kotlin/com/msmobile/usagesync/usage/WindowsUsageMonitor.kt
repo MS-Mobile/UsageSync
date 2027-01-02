@@ -24,18 +24,6 @@ class WindowsUsageMonitor @Inject constructor(
     private val reader: ForegroundAppReader,
     private val dateTimeProvider: DateTimeProvider,
 ) : UsageMonitor {
-    override val systemApps = setOf(
-        "applicationframehost.exe",
-        "consent.exe",
-        "lockapp.exe",
-        "logonui.exe",
-        "searchhost.exe",
-        "shellexperiencehost.exe",
-        "shellhost.exe",
-        "startmenuexperiencehost.exe",
-        "textinputhost.exe",
-    )
-
     // Windows keeps only a native pointer to these, so they must stay referenced here or they are garbage collected.
     private var windowProcedure: WinUser.WindowProc? = null
     private var foregroundHook: WinUser.WinEventProc? = null

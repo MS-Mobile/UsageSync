@@ -4,9 +4,7 @@ import com.msmobile.usagesync.apps.SeenApp
 
 /** The only thing a desktop system has to provide for usage to be recorded. */
 interface UsageMonitor {
-    /** Parts of the system that take the focus by themselves or only lead to another app. */
-    val systemApps: Set<String>
-
+    /** The app in use, or null when the window in use belongs to the system or is an overlay. */
     fun currentApp(): SeenApp?
 
     /** When the mouse, keyboard or touchscreen was last used. Never what was typed. */

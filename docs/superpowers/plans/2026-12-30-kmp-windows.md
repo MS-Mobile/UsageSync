@@ -1716,15 +1716,7 @@ class UsageRecorderTest {
     }
 
     private suspend fun sessions(): List<Session> =
-        SessionBuilder().build(RecordedUsageEventSource(dao, NoMonitor).events(0, 2 * HOUR), 2 * HOUR, emptySet())
-
-    private object NoMonitor : UsageMonitor {
-        override val systemApps = emptySet<String>()
-        override fun currentApp() = null
-        override fun lastInput() = 0L
-        override fun isDisplayKeptOn() = false
-        override fun start(onSignal: (UsageSignal) -> Unit) = Unit
-    }
+        SessionBuilder().build(RecordedUsageEventSource(dao).events(0, 2 * HOUR), 2 * HOUR, emptySet())
 
     private companion object {
         const val MINUTE = 60 * 1000L
@@ -1759,7 +1751,7 @@ import com.msmobile.usagesync.apps.SeenApp
 sealed interface UsageSignal {
     val at: Long
 
-    /** [app] is null while the desktop or the taskbar has the focus. */
+    /** [app] is null while the desktop, the taskbar, Start or an overlay has the focus. */
     data class ForegroundChanged(override val at: Long, val app: SeenApp?) : UsageSignal
     data class Locked(override val at: Long) : UsageSignal
     data class Unlocked(override val at: Long) : UsageSignal
@@ -1783,9 +1775,7 @@ import com.msmobile.usagesync.apps.SeenApp
 
 /** The only thing a desktop system has to provide for usage to be recorded. */
 interface UsageMonitor {
-    /** Parts of the system that take the focus by themselves or only lead to another app. */
-    val systemApps: Set<String>
-
+    /** The app in use, or null when the window in use belongs to the system or is an overlay. */
     fun currentApp(): SeenApp?
 
     /** When the mouse, keyboard or touchscreen was last used. Never what was typed. */
@@ -2031,12 +2021,12 @@ import javax.inject.Inject
 
 class RecordedUsageEventSource @Inject constructor(
     private val dao: RecorderDao,
-    private val monitor: UsageMonitor,
 ) : UsageEventSource {
     override suspend fun events(from: Long, until: Long): List<UsageEvent> =
         dao.events(from, until).map { UsageEvent(it.timestamp, it.type, it.app, activity = "") }
 
-    override fun ignoredApps(apps: Set<String>): Set<String> = apps intersect monitor.systemApps
+    /** Only apps the user opened are recorded in the first place. */
+    override fun ignoredApps(apps: Set<String>): Set<String> = emptySet()
 }
 ```
 
@@ -2130,16 +2120,33 @@ import com.sun.jna.ptr.PointerByReference
 import java.io.File
 import javax.inject.Inject
 
-/** Finds the program behind the window in use. */
+/** Finds the program behind the window in use, or nothing when that window is not an app the user opened. */
 class ForegroundAppReader @Inject constructor() {
-    fun read(): SeenApp? = User32.INSTANCE.GetForegroundWindow()?.let(::appOf)
+    fun read(): SeenApp? =
+        User32.INSTANCE.GetForegroundWindow()?.takeIf(User32.INSTANCE::IsWindowVisible)?.let(::appOf)
 
+    /** [window] may still be invisible: Windows brings a new window to the front just before showing it. */
     fun appOf(window: HWND): SeenApp? {
-        if (className(window) in SHELL_WINDOWS) return null
-        val path = processPath(window) ?: return null
+        // A dialog counts for the app that opened it, even when another program draws it.
+        val main = User32.INSTANCE.GetAncestor(window, WinUser.GA_ROOTOWNER) ?: window
+        if (isPartOfWindows(main)) return null
+        if (processId(main) == ProcessHandle.current().pid().toInt()) return OWN_APP
+        val path = processPath(main) ?: return null
         val isStoreApp = File(path).name.equals(STORE_APP_FRAME, ignoreCase = true)
-        val file = File(if (isStoreApp) storeAppPath(window) ?: path else path)
+        // A Store app that is still opening has only the frame.
+        val file = File(if (isStoreApp) storeAppPath(main) ?: return null else path)
         return SeenApp(file.name.lowercase(), description(file.path) ?: file.nameWithoutExtension, file.path)
+    }
+
+    /**
+     * Tells by the window, not by the program. Windows leaves tool windows out of the taskbar and Alt+Tab: overlays, the
+     * desktop, the taskbar itself. Start, Search, notifications and the lock screen are bare core windows, while a Store
+     * app always has a frame around its own.
+     */
+    private fun isPartOfWindows(window: HWND): Boolean {
+        val style = User32.INSTANCE.GetWindowLong(window, WinUser.GWL_EXSTYLE)
+        val isTool = style and (WS_EX_TOOLWINDOW or WS_EX_NOACTIVATE) != 0 && style and WS_EX_APPWINDOW == 0
+        return isTool || className(window) == CORE_WINDOW
     }
 
     /** Some Store apps run inside a frame that belongs to Windows: the app itself owns a window within it. */
@@ -2158,11 +2165,12 @@ class ForegroundAppReader @Inject constructor() {
         return String(buffer, 0, User32.INSTANCE.GetClassName(window, buffer, buffer.size).coerceAtLeast(0))
     }
 
+    private fun processId(window: HWND): Int =
+        IntByReference().also { User32.INSTANCE.GetWindowThreadProcessId(window, it) }.value
+
     private fun processPath(window: HWND): String? {
-        val processId = IntByReference()
-        User32.INSTANCE.GetWindowThreadProcessId(window, processId)
         val access = WinNT.PROCESS_QUERY_LIMITED_INFORMATION
-        val process = Kernel32.INSTANCE.OpenProcess(access, false, processId.value) ?: return null
+        val process = Kernel32.INSTANCE.OpenProcess(access, false, processId(window)) ?: return null
         return try {
             val buffer = CharArray(1024)
             val length = IntByReference(buffer.size)
@@ -2193,15 +2201,13 @@ class ForegroundAppReader @Inject constructor() {
 
     private companion object {
         const val STORE_APP_FRAME = "ApplicationFrameHost.exe"
+        const val CORE_WINDOW = "Windows.UI.Core.CoreWindow"
+        const val WS_EX_TOOLWINDOW = 0x00000080
+        const val WS_EX_APPWINDOW = 0x00040000
+        const val WS_EX_NOACTIVATE = 0x08000000
 
-        /** The desktop, the taskbar and the Alt+Tab view. All belong to explorer.exe, like File Explorer windows. */
-        val SHELL_WINDOWS = setOf(
-            "Progman",
-            "WorkerW",
-            "Shell_TrayWnd",
-            "Shell_SecondaryTrayWnd",
-            "XamlExplorerHostIslandWindow",
-        )
+        /** Run from Gradle, this app's program is java.exe. */
+        val OWN_APP = SeenApp("usagesync.exe", "UsageSync", ProcessHandle.current().info().command().orElse(""))
     }
 }
 ```
@@ -2235,18 +2241,6 @@ class WindowsUsageMonitor @Inject constructor(
     private val reader: ForegroundAppReader,
     private val dateTimeProvider: DateTimeProvider,
 ) : UsageMonitor {
-    override val systemApps = setOf(
-        "applicationframehost.exe",
-        "consent.exe",
-        "lockapp.exe",
-        "logonui.exe",
-        "searchhost.exe",
-        "shellexperiencehost.exe",
-        "shellhost.exe",
-        "startmenuexperiencehost.exe",
-        "textinputhost.exe",
-    )
-
     // Windows keeps only a native pointer to these, so they must stay referenced here or they are garbage collected.
     private var windowProcedure: WinUser.WindowProc? = null
     private var foregroundHook: WinUser.WinEventProc? = null

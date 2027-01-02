@@ -6,7 +6,7 @@ import com.msmobile.usagesync.apps.SeenApp
 sealed interface UsageSignal {
     val at: Long
 
-    /** [app] is null while the desktop or the taskbar has the focus. */
+    /** [app] is null while the desktop, the taskbar, Start or an overlay has the focus. */
     data class ForegroundChanged(override val at: Long, val app: SeenApp?) : UsageSignal
     data class Locked(override val at: Long) : UsageSignal
     data class Unlocked(override val at: Long) : UsageSignal

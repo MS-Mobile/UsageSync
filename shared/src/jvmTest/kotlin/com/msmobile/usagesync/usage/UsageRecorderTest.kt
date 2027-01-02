@@ -126,15 +126,7 @@ class UsageRecorderTest {
     }
 
     private suspend fun sessions(): List<Session> =
-        SessionBuilder().build(RecordedUsageEventSource(dao, NoMonitor).events(0, 2 * HOUR), 2 * HOUR, emptySet())
-
-    private object NoMonitor : UsageMonitor {
-        override val systemApps = emptySet<String>()
-        override fun currentApp() = null
-        override fun lastInput() = 0L
-        override fun isDisplayKeptOn() = false
-        override fun start(onSignal: (UsageSignal) -> Unit) = Unit
-    }
+        SessionBuilder().build(RecordedUsageEventSource(dao).events(0, 2 * HOUR), 2 * HOUR, emptySet())
 
     private companion object {
         const val MINUTE = 60 * 1000L
