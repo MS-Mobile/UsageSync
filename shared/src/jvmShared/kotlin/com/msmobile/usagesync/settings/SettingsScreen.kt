@@ -131,7 +131,12 @@ fun SettingsScreen(onNavigateUp: () -> Unit, viewModel: SettingsViewModel = shar
             viewModel.onEvent(UiEvent.AddOwnClicked)
             if (!uiState.isDriveConnected) connectDrive()
         },
-        onAddWidget = { scope.launch { platform.addWidget() } },
+        onAddWidget = {
+            scope.launch {
+                platform.addWidget()
+                viewModel.onEvent(UiEvent.WidgetAdded)
+            }
+        },
     )
 }
 
@@ -213,7 +218,7 @@ private fun SettingsScreenContent(
                 SettingCard(
                     title = stringResource(Res.string.settings_widget),
                     text = null,
-                    isDone = false,
+                    isDone = uiState.hasWidget,
                     action = stringResource(Res.string.settings_add),
                     onAction = onAddWidget,
                 )

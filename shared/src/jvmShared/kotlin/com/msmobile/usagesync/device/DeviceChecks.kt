@@ -16,4 +16,6 @@ interface DeviceChecks {
 
     /** Null when the system doesn't tell, which leaves only whether the user has opened the setting. */
     fun isAutostartOn(): Boolean?
+
+    fun hasWidget(): Boolean
 }
