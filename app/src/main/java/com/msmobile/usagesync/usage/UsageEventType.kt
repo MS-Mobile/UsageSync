@@ -12,4 +12,7 @@ enum class UsageEventType {
     LOCKED,
     UNLOCKED,
     STARTUP,
+
+    /** Written while an app stays open, so that a crash loses at most the time since the last one. */
+    HEARTBEAT,
 }

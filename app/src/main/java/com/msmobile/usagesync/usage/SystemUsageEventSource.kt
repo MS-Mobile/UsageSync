@@ -16,7 +16,7 @@ class SystemUsageEventSource @Inject constructor(
     private val checks: DeviceChecks,
 ) : UsageEventSource {
 
-    override fun events(from: Long, until: Long): List<UsageEvent>? {
+    override suspend fun events(from: Long, until: Long): List<UsageEvent>? {
         val unlocked = context.getSystemService(UserManager::class.java).isUserUnlocked
         if (!unlocked || !checks.hasUsageAccess()) return null
 

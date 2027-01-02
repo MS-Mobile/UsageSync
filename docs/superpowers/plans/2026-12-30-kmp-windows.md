@@ -324,7 +324,6 @@ fun `only a network error is tried again, three times`() {
 /** When to refresh, whatever does the scheduling. */
 object RefreshPolicy {
     val PERIOD = 15.minutes
-    val RETRY_DELAY = 30.seconds
     private const val MAX_RETRIES = 3
 
     /** [attempt] starts at 0. */
@@ -332,7 +331,7 @@ object RefreshPolicy {
 }
 ```
 
-`RefreshWorker` returns `Result.retry()` when `RefreshPolicy.shouldRetry(refresher.refresh(), runAttemptCount)`, and `WorkRefreshScheduler` uses `RefreshPolicy.PERIOD.toJavaDuration()`. WorkManager's own first delay is 30 seconds too.
+`RefreshWorker` returns `Result.retry()` when `RefreshPolicy.shouldRetry(refresher.refresh(), runAttemptCount)`, and `WorkRefreshScheduler` uses `RefreshPolicy.PERIOD.toJavaDuration()`. WorkManager's own first delay is 30 seconds; Task 6 adds `val RETRY_DELAY = 30.seconds` to `RefreshPolicy` for Windows.
 
 - [ ] **Step 8: Run `./gradlew assembleDebug test validateDebugScreenshotTest`.** Expected: PASS with no changed references.
 - [ ] **Step 9: Commit** `Put platform code behind interfaces` and open the PR.

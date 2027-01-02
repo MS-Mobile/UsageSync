@@ -114,7 +114,7 @@ class UsageCollectorTest {
         var available = true
         var ignored = emptySet<String>()
 
-        override fun events(from: Long, until: Long) =
+        override suspend fun events(from: Long, until: Long) =
             if (available) log.filter { it.timestamp in from until until } else null
 
         override fun ignoredApps(apps: Set<String>) = apps.filterTo(mutableSetOf()) { it in ignored }

@@ -156,7 +156,7 @@ class SyncEngineTest {
         assertEquals(emptyList<Device>(), tabletStore.devices())
     }
 
-    private fun engine(store: SessionStore) = SyncEngine(drive, store, codec, catalog)
+    private fun engine(store: SessionStore) = SyncEngine(drive, store, codec, catalog) { _, _ -> }
 
     private fun session(from: Long, to: Long) = Session("app", start + from, start + to)
 

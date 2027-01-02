@@ -1,6 +1,5 @@
 package com.msmobile.usagesync.sync
 
-import android.util.Log
 import com.msmobile.usagesync.apps.AppCatalog
 import com.msmobile.usagesync.device.Device
 import com.msmobile.usagesync.drive.DriveAuthException
@@ -9,6 +8,7 @@ import com.msmobile.usagesync.drive.DriveFile
 import com.msmobile.usagesync.drive.DriveFullException
 import com.msmobile.usagesync.storage.SessionStore
 import com.msmobile.usagesync.totals.DayRange
+import com.msmobile.usagesync.util.Logger
 import kotlinx.serialization.SerializationException
 import java.io.IOException
 import java.security.MessageDigest
@@ -20,6 +20,7 @@ class SyncEngine @Inject constructor(
     private val store: SessionStore,
     private val codec: SyncCodec,
     private val catalog: AppCatalog,
+    private val logger: Logger,
 ) {
     suspend fun sync(own: Device, now: Long): SyncStatus {
         val status = try {
@@ -31,7 +32,7 @@ class SyncEngine @Inject constructor(
         } catch (_: NewerSchemaException) {
             SyncStatus.UPDATE_REQUIRED
         } catch (e: IOException) {
-            Log.w("SyncEngine", "Sync failed", e)
+            logger.log("Sync failed", e)
             SyncStatus.NETWORK_ERROR
         }
         val completed = status in COMPLETED
