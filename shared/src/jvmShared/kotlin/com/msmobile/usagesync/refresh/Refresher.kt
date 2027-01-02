@@ -30,6 +30,8 @@ class Refresher @Inject constructor(
         syncEngine.sync(ownDevice.current(), now).also { redraw() }
     }
 
+    suspend fun hasNewDevice(): Boolean = syncEngine.hasNewDevice(ownDevice.id)
+
     private suspend fun redraw() {
         totals.reload()
         widgetUpdater.update()

@@ -12,8 +12,10 @@ import com.msmobile.usagesync.totals.Interval
 import com.msmobile.usagesync.usage.Session
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
@@ -60,6 +62,29 @@ class SyncEngineTest {
 
         assertEquals(writes, drive.writes)
         assertEquals(downloads, drive.downloads)
+    }
+
+    @Test
+    fun `a device is new until the next sync`() = runBlocking {
+        val store = storeWith(phone, session(100, 200))
+        val engine = engine(store)
+        engine.sync(phone, now)
+        assertFalse(engine.hasNewDevice(phone.id))
+
+        engine(storeWith(tablet, session(150, 300))).sync(tablet, now)
+        assertTrue(engine.hasNewDevice(phone.id))
+
+        engine.sync(phone, now)
+        assertFalse(engine.hasNewDevice(phone.id))
+    }
+
+    @Test
+    fun `looking for a new device while offline or signed out finds none`() = runBlocking {
+        val engine = engine(storeWith(phone, session(100, 200)))
+        drive.failure = IOException()
+        assertFalse(engine.hasNewDevice(phone.id))
+        drive.failure = DriveAuthException()
+        assertFalse(engine.hasNewDevice(phone.id))
     }
 
     @Test
