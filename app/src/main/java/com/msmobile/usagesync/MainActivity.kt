@@ -9,18 +9,26 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.msmobile.usagesync.di.AndroidViewModels
+import com.msmobile.usagesync.drive.GoogleAuthorization
+import com.msmobile.usagesync.platform.AndroidPlatform
 import dagger.hilt.android.AndroidEntryPoint
+import dagger.hilt.android.EntryPointAccessors
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    @Inject lateinit var authorization: GoogleAuthorization
     private var openApps by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) openApps = intent.getBooleanExtra(EXTRA_OPEN_APPS, false)
+        val viewModels = EntryPointAccessors.fromApplication(this, AndroidViewModels::class.java)
+        val platform = AndroidPlatform(this, authorization)
         setContent {
-            Main(openApps = openApps, onAppsOpened = { openApps = false })
+            Main(viewModels, platform, openApps = openApps, onAppsOpened = { openApps = false })
         }
     }
 

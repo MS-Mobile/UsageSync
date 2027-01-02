@@ -20,15 +20,18 @@ Reference implementation: `home/HomeViewModel.kt`, `home/HomeScreen.kt`.
 
 | Module | Contents |
 |---|---|
-| `:shared` | Kotlin Multiplatform for Android and the JVM: storage, sync, usage logic, and interfaces for what a platform provides |
-| `:app` | The Android app: screens, ViewModels, widget, and the Android implementations of those interfaces |
+| `:shared` | Kotlin Multiplatform for Android and the JVM: all logic, ViewModels, screens, strings and the widget, plus interfaces for what a platform provides |
+| `:app` | The Android app: activity, Hilt, Glance, and the Android implementations of those interfaces |
 
 - Shared code goes to `shared/src/jvmShared/kotlin/`. Both targets run on a JVM, so it can use `java.time`, OkHttp and
   Dagger, but no Android API.
-- Logic that doesn't need Android belongs in `:shared`. A class in `:app` that implements a shared interface only
-  calls the system: if it decides, calculates or retries, that part moves to `:shared`.
-- Use an injected interface for what differs per platform. `expect`/`actual` is only for what that can't do, such as the
-  database constructor that Room generates.
+- **Logic exists once, as plain Kotlin in `:shared`.** If a platform class decides, calculates, formats, retries or
+  keeps state that another platform would need too, that part moves to `:shared`.
+- **A screen exists once, as an adaptive component.** It adapts to the space it gets and to its `UiState`. It never asks
+  which platform it runs on, and no platform has its own copy.
+- **A platform class only delegates.** It turns one system API into one shared interface.
+- Use an injected interface for what differs per platform. `expect`/`actual` is only for what that can't do: the back
+  gesture and the database constructor that Room generates.
 - Hilt is Android only. Bindings that every platform needs go to `SharedModule`, a plain Dagger module that
   `ApplicationModule` includes.
 
@@ -57,7 +60,6 @@ a second feature needs it.
 `onEvent` is a flat `when` dispatching to private handlers. Nested types go at the bottom.
 
 ```kotlin
-@HiltViewModel
 class FeatureViewModel @Inject constructor(
     private val repository: FeatureRepository,
     private val dispatcherProvider: DispatcherProvider,
@@ -84,21 +86,26 @@ class FeatureViewModel @Inject constructor(
 
 - `UiState` is an immutable `data class`; update with `_uiState.update { it.copy(...) }`.
 - Derived UI flags (`showDeleteButton`, …) are computed in the ViewModel, never in composables.
+- Hilt's `@HiltViewModel` is Android only. Add the ViewModel to the `ViewModels` interface instead; the dependency
+  graph of each platform implements it.
 
 ### Screen
-The public composable takes navigation callbacks and its ViewModel(s) (defaulted to `hiltViewModel()`),
+The public composable takes navigation callbacks and its ViewModel(s) (defaulted to `sharedViewModel { … }`),
 and delegates to a **private** stateless `*Content` composable that receives only `uiState` and `onEvent`.
 
 ```kotlin
 @Composable
 fun FeatureScreen(
     onNavigateUp: () -> Unit,
-    viewModel: FeatureViewModel = hiltViewModel(),
+    viewModel: FeatureViewModel = sharedViewModel { feature() },
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     FeatureScreenContent(uiState = uiState, onEvent = viewModel::onEvent)
 }
 ```
+
+What a screen asks of the system (open a settings page, show a message, add the widget) goes through
+`LocalPlatform.current`.
 
 See `.github/COMPOSE_CHECKLIST.md` for side-effect, `LaunchedEffect` and preview rules.
 
@@ -108,11 +115,19 @@ arguments are key properties. `Main.kt` owns the back stack (`rememberNavBackSta
 screen in the `NavDisplay` entry provider. ViewModels are scoped to their back-stack entry by
 `rememberViewModelStoreNavEntryDecorator`. Screens receive navigation callbacks, never a navigator.
 
-To add a screen: add a key to `AppDestination`, then an `entry<…>` in `Main.kt`.
+To add a screen: add its ViewModel to `ViewModels`, a key to `AppDestination`, and then the key's serializer and an
+`entry<…>` in `Main.kt`.
+
+### Widget
+`TotalsWidgetContent` is built from `WidgetElements.kt` only. `LocalWidgetKit` decides what draws them: Compose by
+default (previews, screenshot tests), Glance on Android's home screen. Previews therefore check the widget's layout,
+but not how Glance and the launcher draw it.
 
 ### StringResource
-ViewModels put `StringResource(@StringRes id, arguments)` in `UiState` — never resolved text. Composables
-call `.resolve()`. All user-facing strings live in `res/values/strings.xml`.
+Composables call `stringResource(Res.string.x)` from `org.jetbrains.compose.resources`; in the widget, `widgetString`.
+A ViewModel that needs a text puts the `StringResource` in `UiState`, never resolved text. Strings live in
+`shared/src/commonMain/composeResources/values*/strings.xml`, where `'` and `%` are not escaped. Only the strings that
+the manifest or the widget's XML read stay in `app/src/main/res/values/strings.xml`.
 
 ### Injected providers — never call static platform APIs in a DI class
 In any class built by Hilt (ViewModel, repository, use case, …), use the injected wrapper:
@@ -195,8 +210,8 @@ private fun createViewModel(
 `@HiltAndroidTest` + `HiltAndroidRule`; the runner is `HiltTestRunner`.
 
 ### Screenshot tests (`app/src/screenshotTest/`)
-Each screen has a `*PreviewConfigProvider` (a `PreviewParameterProvider` of named `UiState` variants) next
-to it in `main`, an `internal` `*Preview` composable rendering the `*Content` with a config, and a
+The tests are in `:app`; what they render is in `:shared`. Each screen has a `*PreviewConfigProvider` (a `PreviewParameterProvider` of named `UiState` variants) next
+to it, a public `*Preview` composable rendering the `*Content` with a config, and a
 `*ScreenshotTest` with `@PreviewTest @PreviewPhone` calling that preview. References live in
 `app/src/screenshotTestDebug/reference/`; the PR build runs `validateDebugScreenshotTest`.
 

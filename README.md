@@ -35,7 +35,7 @@ No client ID or secret goes into the app. Install builds signed with the same ke
 
 ## Tech Stack
 
-- **Kotlin** + **Jetpack Compose** (Material 3)
+- **Kotlin Multiplatform** + **Compose Multiplatform** (Material 3)
 - **MVVM + unidirectional data flow** (`StateFlow<UiState>` / `UiEvent`)
 - **Hilt** for dependency injection
 - **Navigation 3** with `@Serializable` destination keys
@@ -61,11 +61,12 @@ cd UsageSync
 
 ```
 shared/src/
-├── jvmShared/                     # Storage, sync and usage logic, for Android and the JVM
+├── commonMain/composeResources/   # Strings
+├── jvmShared/                     # Logic, ViewModels, screens and widget, for Android and the JVM
 └── jvmTest/                       # Its unit tests
 app/src/
-├── main/java/com/msmobile/usagesync/   # Feature packages, navigation, di, util, ui
-├── test/                          # Unit tests (ViewModels, logic)
+├── main/java/com/msmobile/usagesync/   # What Android provides: activity, Hilt, Glance, system APIs
+├── test/                          # Unit tests of the Android code
 ├── screenshotTest/                # Compose preview screenshot tests
 └── androidTest/                   # Instrumented tests (Hilt)
 ```

@@ -32,20 +32,32 @@ kotlin {
     jvm()
 
     sourceSets {
+        commonMain.dependencies {
+            api(libs.compose.mp.resources)
+        }
         // Both targets run on a JVM, so shared code can use java.time, OkHttp and Dagger.
         val jvmShared = create("jvmShared") {
             dependsOn(commonMain.get())
             dependencies {
                 api(project.dependencies.platform(libs.kotlinx.coroutines.bom))
                 api(libs.kotlinx.coroutines.core)
+                api(libs.compose.mp.icons)
+                api(libs.compose.mp.material3)
+                api(libs.compose.mp.tooling.preview)
                 api(libs.compose.mp.ui)
                 api(libs.dagger)
+                api(libs.jb.lifecycle.compose)
+                api(libs.jb.lifecycle.navigation3)
+                api(libs.jb.navigation3.ui)
                 api(libs.kotlinx.serialization.json)
                 api(libs.okhttp)
                 api(libs.room.runtime)
             }
         }
         androidMain.get().dependsOn(jvmShared)
+        androidMain.dependencies {
+            implementation(libs.activity.compose)
+        }
         jvmMain.get().dependsOn(jvmShared)
         jvmTest.dependencies {
             implementation(libs.junit)
@@ -56,6 +68,11 @@ kotlin {
             implementation(libs.sqlite.bundled)
         }
     }
+}
+
+compose.resources {
+    publicResClass = true
+    packageOfResClass = "com.msmobile.usagesync.resources"
 }
 
 room {

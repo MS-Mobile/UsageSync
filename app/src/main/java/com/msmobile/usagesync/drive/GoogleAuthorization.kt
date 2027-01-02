@@ -1,6 +1,5 @@
 package com.msmobile.usagesync.drive
 
-import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import com.google.android.gms.auth.api.identity.AuthorizationRequest
@@ -16,7 +15,9 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class GoogleAuthorization @Inject constructor(@ApplicationContext context: Context) : AccessTokenProvider {
+class GoogleAuthorization @Inject constructor(@ApplicationContext context: Context) :
+    AccessTokenProvider,
+    DriveSignIn {
     private val client = Identity.getAuthorizationClient(context)
     private val request = AuthorizationRequest.builder()
         .setRequestedScopes(listOf(Scope("https://www.googleapis.com/auth/drive.appdata")))
@@ -36,8 +37,8 @@ class GoogleAuthorization @Inject constructor(@ApplicationContext context: Conte
         }
     }
 
-    /** The consent screen to show, or null when access is already granted. */
-    suspend fun consentRequest(): PendingIntent? = authorize().takeIf { it.hasResolution() }?.pendingIntent
+    override suspend fun connect(): Consent? =
+        authorize().takeIf { it.hasResolution() }?.pendingIntent?.let(::GoogleConsent)
 
     /** Whether the user granted access on the consent screen. */
     fun isGranted(data: Intent?): Boolean = try {

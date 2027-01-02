@@ -7,7 +7,6 @@ plugins {
     alias(libs.plugins.com.google.devtools.ksp)
     alias(libs.plugins.com.google.dagger.hilt.android)
     alias(libs.plugins.compose.compiler)
-    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.compose.screenshot)
     alias(libs.plugins.easylauncher)
 }
@@ -129,7 +128,6 @@ tasks.matching { it.name in setOf("minifyReleaseWithR8", "packageRelease", "pack
 dependencies {
     implementation(project(":shared"))
     implementation(libs.glance.appwidget)
-    implementation(libs.glance.material3)
     implementation(libs.hilt.work)
     implementation(libs.kotlinx.coroutines.play.services)
     implementation(libs.play.services.auth)
@@ -140,22 +138,11 @@ dependencies {
     testImplementation(libs.robolectric)
 
     implementation(libs.core.ktx)
-    implementation(libs.lifecycle.runtime.ktx)
-    implementation(libs.lifecycle.compose)
     implementation(libs.activity.compose)
     implementation(libs.ui)
-    implementation(libs.ui.graphics)
     implementation(libs.ui.tooling.preview)
-    implementation(libs.compose.foundation)
-    implementation(libs.material3)
-    implementation(libs.material.icons)
-    implementation(libs.navigation3.runtime)
-    implementation(libs.navigation3.ui)
-    implementation(libs.lifecycle.viewmodel.navigation3)
-    implementation(libs.kotlinx.serialization.core)
     implementation(platform(libs.kotlinx.coroutines.bom))
     implementation(libs.hilt.android)
-    implementation(libs.hilt.lifecycle.viewmodel.compose)
     ksp(libs.hilt.compiler)
     constraints {
         // Dagger lags behind Kotlin releases, and its bundled kotlin-metadata-jvm rejects classes
