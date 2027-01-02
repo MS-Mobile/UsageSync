@@ -17,7 +17,8 @@ data class AppState(
     val restored: Boolean = false,
     val syncStatus: SyncStatus = SyncStatus.NEVER,
     val lastSyncAt: Long? = null,
-    val deviceName: String? = null,
+    /** Whether this device's usage is on Drive. Without it, the other devices are still shown here. */
+    @ColumnInfo(defaultValue = "1") val isDeviceAdded: Boolean = true,
     /** The autostart screen was opened; Android offers no way to read the setting itself. */
     val autostartOpened: Boolean = false,
     val onboardingDone: Boolean = false,

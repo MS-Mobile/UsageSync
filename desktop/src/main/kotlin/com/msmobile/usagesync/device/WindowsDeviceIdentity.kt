@@ -15,7 +15,7 @@ class WindowsDeviceIdentity @Inject constructor(directories: AppDirectories) : D
         WinNT.KEY_READ or WinNT.KEY_WOW64_64KEY,
     ) + if (directories.isInstalled) "" else "-dev"
 
-    override val defaultName: String = System.getenv("COMPUTERNAME") ?: "Windows"
+    override val name: String = System.getenv("COMPUTERNAME") ?: "Windows"
 
     /** On a computer built from parts, this is the mainboard. */
     override val model: String? =

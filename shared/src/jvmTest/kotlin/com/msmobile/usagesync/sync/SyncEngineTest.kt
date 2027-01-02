@@ -175,6 +175,28 @@ class SyncEngineTest {
         assertEquals(emptyList<Device>(), tabletStore.devices())
     }
 
+    @Test
+    fun `a device taken off Drive keeps its history and uploads all of it when added again`() = runBlocking {
+        val oldDate = date.minusDays(3)
+        val old = DayRange.utc(oldDate).start.let { Session("app", it, it + 50) }
+        val store = storeWith(phone, old, session(100, 200))
+        engine(storeWith(tablet, session(150, 300))).sync(tablet, now)
+        engine(store).sync(phone, now)
+
+        store.updateState { it.copy(isDeviceAdded = false) }
+        assertEquals(SyncStatus.OK, engine(store).sync(phone, now))
+        assertNull(drive.content("device_aa.json"))
+        assertNull(drive.content("usage_aa_$date.json"))
+        assertEquals(listOf(old, session(100, 200)), store.sessions("aa", everything))
+        assertEquals(listOf(tablet), store.devices())
+
+        store.updateState { it.copy(isDeviceAdded = true) }
+        engine(store).sync(phone, now)
+        assertNotNull(drive.content("device_aa.json"))
+        assertNotNull(drive.content("usage_aa_$oldDate.json"))
+        assertNotNull(drive.content("usage_aa_$date.json"))
+    }
+
     private fun engine(store: SessionStore) = SyncEngine(drive, store, codec, catalog) { _, _ -> }
 
     private fun session(from: Long, to: Long) = Session("app", start + from, start + to)

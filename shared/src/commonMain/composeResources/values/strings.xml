@@ -68,8 +68,11 @@
     <string name="settings_add">Add</string>
     <string name="settings_opacity">Widget opacity</string>
     <string name="settings_percent">%1$d%</string>
-    <string name="settings_name">This device's name</string>
-    <string name="settings_save">Save</string>
+    <string name="settings_this_device">This device</string>
+    <string name="settings_synced">Synced through Google Drive</string>
+    <string name="settings_not_synced">Its usage isn't synced</string>
+    <string name="settings_adding">Adding…</string>
+    <string name="settings_remove_own_text">Its usage history is permanently deleted from Google Drive and your other devices. It stays on this device and is uploaded again if you add it back.</string>
     <string name="settings_devices">Other devices</string>
     <string name="settings_no_devices">None yet. Install UsageSync on your other devices and use the same Google account.</string>
     <string name="settings_remove">Remove</string>

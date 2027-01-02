@@ -6,7 +6,7 @@ interface DeviceIdentity {
     val rawId: String
 
     /** The name given to this device in its system settings. */
-    val defaultName: String
+    val name: String
     val model: String?
     val kind: DeviceKind
 }

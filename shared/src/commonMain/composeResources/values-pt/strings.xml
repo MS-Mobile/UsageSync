@@ -65,8 +65,11 @@
     <string name="settings_widget">Widget</string>
     <string name="settings_add">Adicionar</string>
     <string name="settings_opacity">Opacidade do widget</string>
-    <string name="settings_name">Nome deste aparelho</string>
-    <string name="settings_save">Salvar</string>
+    <string name="settings_this_device">Este aparelho</string>
+    <string name="settings_synced">Sincronizado pelo Google Drive</string>
+    <string name="settings_not_synced">O uso dele não é sincronizado</string>
+    <string name="settings_adding">Adicionando…</string>
+    <string name="settings_remove_own_text">O histórico de uso dele é apagado permanentemente do Google Drive e dos seus outros aparelhos. Ele continua neste aparelho e é enviado de novo se você o adicionar outra vez.</string>
     <string name="settings_devices">Outros aparelhos</string>
     <string name="settings_no_devices">Nenhum ainda. Instale o UsageSync nos outros aparelhos e use a mesma conta Google.</string>
     <string name="settings_remove">Remover</string>
