@@ -21,7 +21,6 @@ import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import com.msmobile.usagesync.di.DaggerDesktopComponent
 import com.msmobile.usagesync.di.DesktopComponent
-import com.msmobile.usagesync.platform.WindowsAutoStart
 import com.msmobile.usagesync.resources.Res
 import com.msmobile.usagesync.resources.tray_autostart
 import com.msmobile.usagesync.resources.tray_open
@@ -47,7 +46,7 @@ fun main(args: Array<String>) {
     val lockFile = directories.data.resolve("lock")
     // Two running copies would record everything twice. An unreferenced channel is closed, so keep it for the whole run.
     FileChannel.open(lockFile, StandardOpenOption.CREATE, StandardOpenOption.WRITE).use { channel ->
-        if (channel.tryLock() != null) runApp(directories, isWindowOpen = WindowsAutoStart.BACKGROUND !in args)
+        if (channel.tryLock() != null) runApp(directories, isWindowOpen = AutoStart.BACKGROUND !in args)
     }
 }
 
@@ -113,7 +112,9 @@ private fun ApplicationScope.AppTray(component: DesktopComponent, total: String?
             Item(open, onClick = onOpen)
             Item(refresh, onClick = component.refreshLoop()::refreshNow)
             CheckboxItem(widget, checked = placement.isShown, onCheckedChange = placement::show)
-            opensAtSignIn?.let { CheckboxItem(atSignIn, checked = it, onCheckedChange = autoStart::setEnabled) }
+            if (autoStart.isAvailable) {
+                CheckboxItem(atSignIn, checked = opensAtSignIn, onCheckedChange = autoStart::setEnabled)
+            }
             Item(quit, onClick = ::exitApplication)
         },
     )

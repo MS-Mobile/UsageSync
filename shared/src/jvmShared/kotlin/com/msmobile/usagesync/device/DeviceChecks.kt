@@ -11,5 +11,9 @@ interface DeviceChecks {
 
     fun hasAutomaticTime(): Boolean
 
-    fun isXiaomi(): Boolean
+    /** Whether this system needs the user to allow the app to start by itself. */
+    fun hasAutostartSetting(): Boolean
+
+    /** Null when the system doesn't tell, which leaves only whether the user has opened the setting. */
+    fun isAutostartOn(): Boolean?
 }

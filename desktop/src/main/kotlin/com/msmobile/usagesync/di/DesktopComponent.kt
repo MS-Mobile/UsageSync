@@ -2,8 +2,8 @@ package com.msmobile.usagesync.di
 
 import androidx.compose.ui.window.TrayState
 import com.msmobile.usagesync.AppDirectories
+import com.msmobile.usagesync.AutoStart
 import com.msmobile.usagesync.ViewModels
-import com.msmobile.usagesync.platform.AutoStart
 import com.msmobile.usagesync.platform.Platform
 import com.msmobile.usagesync.refresh.RefreshLoop
 import com.msmobile.usagesync.usage.RecordingService

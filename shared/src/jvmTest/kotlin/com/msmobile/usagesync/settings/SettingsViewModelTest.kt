@@ -4,7 +4,6 @@ import com.msmobile.usagesync.device.Device
 import com.msmobile.usagesync.device.DeviceChecks
 import com.msmobile.usagesync.device.DeviceKind
 import com.msmobile.usagesync.device.OwnDevice
-import com.msmobile.usagesync.platform.AutoStart
 import com.msmobile.usagesync.refresh.Refresher
 import com.msmobile.usagesync.refresh.WidgetUpdater
 import com.msmobile.usagesync.settings.SettingsViewModel.OtherDevice
@@ -18,7 +17,6 @@ import com.msmobile.usagesync.util.DateTimeProvider
 import com.msmobile.usagesync.util.MainDispatcherRule
 import com.msmobile.usagesync.util.MockReferenceHolder
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -26,7 +24,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.mockito.kotlin.any
-import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.doSuspendableAnswer
 import org.mockito.kotlin.mock
@@ -103,26 +100,33 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `opening at sign-in is offered only where it can be changed`() {
-        assertNull(createViewModel(opensAtSignIn = null).uiState.value.opensAtSignIn)
-        val viewModel = createViewModel(opensAtSignIn = false)
-        assertEquals(false, viewModel.uiState.value.opensAtSignIn)
-        viewModel.onEvent(UiEvent.OpenAtSignInChanged(true))
-        assertEquals(true, viewModel.uiState.value.opensAtSignIn)
+    fun `autostart shows what the system says, or else whether it was opened`() {
+        fun isOn(system: Boolean?, opened: Boolean): Boolean {
+            val viewModel = createViewModel(isAutostartOn = system, autostartOpened = opened)
+            viewModel.onEvent(UiEvent.Resumed)
+            return viewModel.uiState.value.isAutostartOn
+        }
+        assertFalse(isOn(system = false, opened = true))
+        assertTrue(isOn(system = true, opened = false))
+        assertTrue(isOn(system = null, opened = true))
     }
 
     private fun createViewModel(
         hasUsageAccess: Boolean = false,
         status: SyncStatus = SyncStatus.NEVER,
         removalFails: Boolean = false,
+        isAutostartOn: Boolean? = null,
+        autostartOpened: Boolean = false,
         deletion: CompletableDeferred<Unit> = CompletableDeferred(Unit),
-        opensAtSignIn: Boolean? = null,
         engineRef: MockReferenceHolder<SyncEngine>? = null,
         widgetRef: MockReferenceHolder<WidgetUpdater>? = null,
     ): SettingsViewModel {
-        val checks = mock<DeviceChecks> { on { hasUsageAccess() } doReturn hasUsageAccess }
+        val checks = mock<DeviceChecks> {
+            on { hasUsageAccess() } doReturn hasUsageAccess
+            on { this.isAutostartOn() } doReturn isAutostartOn
+        }
         val store = mock<SessionStore> {
-            onBlocking { state() } doReturn AppState(syncStatus = status)
+            onBlocking { state() } doReturn AppState(syncStatus = status, autostartOpened = autostartOpened)
             onBlocking { devices() } doReturn listOf(Device("bb", "Tablet", DeviceKind.TABLET, 5))
         }
         val ownDevice = mock<OwnDevice> {
@@ -139,11 +143,6 @@ class SettingsViewModelTest {
         val widget = mock<WidgetUpdater>()
         widgetRef?.value = widget
         val time = mock<DateTimeProvider> { on { zoneId() } doReturn ZoneOffset.UTC }
-        val isEnabled = MutableStateFlow(opensAtSignIn)
-        val autoStart = mock<AutoStart> {
-            on { this.isEnabled } doReturn isEnabled
-            on { setEnabled(any()) } doAnswer { isEnabled.value = it.getArgument<Boolean>(0) }
-        }
-        return SettingsViewModel(checks, store, ownDevice, engine, refresher, widget, autoStart, time)
+        return SettingsViewModel(checks, store, ownDevice, engine, refresher, widget, time)
     }
 }

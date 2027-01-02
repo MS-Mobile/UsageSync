@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -23,7 +22,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -37,7 +35,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -72,7 +69,6 @@ import com.msmobile.usagesync.resources.settings_remove_text
 import com.msmobile.usagesync.resources.settings_remove_title
 import com.msmobile.usagesync.resources.settings_removing
 import com.msmobile.usagesync.resources.settings_save
-import com.msmobile.usagesync.resources.settings_sign_in_text
 import com.msmobile.usagesync.resources.settings_time
 import com.msmobile.usagesync.resources.settings_time_text
 import com.msmobile.usagesync.resources.settings_usage
@@ -85,7 +81,6 @@ import com.msmobile.usagesync.resources.status_ok
 import com.msmobile.usagesync.resources.status_sign_in
 import com.msmobile.usagesync.resources.status_unreadable
 import com.msmobile.usagesync.resources.status_update
-import com.msmobile.usagesync.resources.tray_autostart
 import com.msmobile.usagesync.resources.turn_on
 import com.msmobile.usagesync.settings.SettingsViewModel.OtherDevice
 import com.msmobile.usagesync.settings.SettingsViewModel.UiEvent
@@ -189,15 +184,17 @@ private fun SettingsScreenContent(
                         action = turnOn,
                         onAction = onOpenBattery,
                     )
-                    if (uiState.showAutostart) {
-                        SettingCard(
-                            title = stringResource(Res.string.autostart_title),
-                            text = stringResource(Res.string.autostart_text),
-                            isDone = uiState.isAutostartOpened,
-                            action = turnOn,
-                            onAction = onOpenAutostart,
-                        )
-                    }
+                }
+                if (uiState.showAutostart) {
+                    SettingCard(
+                        title = stringResource(Res.string.autostart_title),
+                        text = stringResource(Res.string.autostart_text),
+                        isDone = uiState.isAutostartOn,
+                        action = turnOn,
+                        onAction = onOpenAutostart,
+                    )
+                }
+                if (uiState.needsSetup) {
                     SettingCard(
                         title = stringResource(Res.string.settings_time),
                         text = stringResource(Res.string.settings_time_text),
@@ -206,7 +203,6 @@ private fun SettingsScreenContent(
                         onAction = onOpenDateTime,
                     )
                 }
-                uiState.opensAtSignIn?.let { OpenAtSignIn(it, onChange = { onEvent(UiEvent.OpenAtSignInChanged(it)) }) }
                 SettingCard(
                     title = stringResource(Res.string.settings_widget),
                     text = null,
@@ -221,30 +217,6 @@ private fun SettingsScreenContent(
         }
     }
     uiState.deviceToRemove?.let { RemoveDialog(it, onEvent) }
-}
-
-@Composable
-private fun OpenAtSignIn(isEnabled: Boolean, onChange: (Boolean) -> Unit) = Surface(
-    color = MaterialTheme.colorScheme.surfaceContainerLowest,
-    shape = RoundedCornerShape(20.dp),
-    modifier = Modifier.fillMaxWidth(),
-) {
-    Row(
-        modifier = Modifier.toggleable(isEnabled, role = Role.Switch, onValueChange = onChange)
-            .padding(horizontal = 18.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(Res.string.tray_autostart), fontWeight = FontWeight.Medium)
-            Text(
-                stringResource(Res.string.settings_sign_in_text),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Switch(checked = isEnabled, onCheckedChange = null)
-    }
 }
 
 @Composable

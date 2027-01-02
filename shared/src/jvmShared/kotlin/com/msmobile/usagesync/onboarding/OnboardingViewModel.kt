@@ -35,7 +35,7 @@ class OnboardingViewModel @Inject constructor(
         _uiState.update {
             it.copy(
                 isBatteryUnrestricted = checks.isBatteryUnrestricted(),
-                showAutostart = checks.isXiaomi(),
+                showAutostart = checks.hasAutostartSetting(),
             )
         }
         // Coming back from Settings with access granted: nothing is left to do on this step.

@@ -25,5 +25,7 @@ class SystemDeviceChecks @Inject constructor(@ApplicationContext private val con
     override fun hasAutomaticTime(): Boolean =
         Settings.Global.getInt(context.contentResolver, Settings.Global.AUTO_TIME, 0) == 1
 
-    override fun isXiaomi(): Boolean = Build.MANUFACTURER.equals("Xiaomi", ignoreCase = true)
+    override fun hasAutostartSetting(): Boolean = Build.MANUFACTURER.equals("Xiaomi", ignoreCase = true)
+
+    override fun isAutostartOn(): Boolean? = null
 }

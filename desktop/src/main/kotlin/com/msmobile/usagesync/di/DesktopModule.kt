@@ -16,10 +16,8 @@ import com.msmobile.usagesync.drive.DesktopAuthorization
 import com.msmobile.usagesync.drive.DriveSignIn
 import com.msmobile.usagesync.drive.EncryptedTokenVault
 import com.msmobile.usagesync.drive.OAuthClient
-import com.msmobile.usagesync.platform.AutoStart
 import com.msmobile.usagesync.platform.DesktopPlatform
 import com.msmobile.usagesync.platform.Platform
-import com.msmobile.usagesync.platform.WindowsAutoStart
 import com.msmobile.usagesync.refresh.RefreshLoop
 import com.msmobile.usagesync.refresh.RefreshScheduler
 import com.msmobile.usagesync.refresh.WidgetUpdater
@@ -52,7 +50,6 @@ interface DesktopModule {
     @Binds fun deviceIdentity(identity: WindowsDeviceIdentity): DeviceIdentity
     @Binds fun refreshScheduler(loop: RefreshLoop): RefreshScheduler
     @Binds fun platform(platform: DesktopPlatform): Platform
-    @Binds fun autoStart(autoStart: WindowsAutoStart): AutoStart
 
     companion object {
         /** The widget follows the totals by itself. */
