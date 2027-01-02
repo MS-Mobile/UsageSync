@@ -95,7 +95,7 @@ jobs:
 
       - name: Run Tests and Build the Installer
         shell: bash
-        run: ./gradlew :shared:jvmTest :desktop:packageMsi
+        run: ./gradlew :shared:jvmTest :desktop:packageMsi -Pcompose.desktop.verbose=true
 
       # jpackage writes what went wrong only to these files.
       - name: Show the packaging logs
