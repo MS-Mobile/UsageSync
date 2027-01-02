@@ -65,10 +65,11 @@ class SyncEngine @Inject constructor(
         val otherFiles = remote.filterKeys { it.deviceId != own.id }
 
         if (!store.state().restored) restoreOwnHistory(own.id, ownFiles)
-        uploadOwnDays(own.id, ownFiles, now)
+        val isAdded = store.state().isDeviceAdded
+        if (isAdded) uploadOwnDays(own.id, ownFiles, now) else deleteOwnFiles(own.id, ownFiles)
         val status = importOthers(otherFiles)
         forgetRemovedDevices(otherFiles.keys)
-        upload(FileName.DeviceInfo(own.id), codec.encodeDevice(own), ownFiles)
+        if (isAdded) upload(FileName.DeviceInfo(own.id), codec.encodeDevice(own), ownFiles)
         return status
     }
 
@@ -116,6 +117,13 @@ class SyncEngine @Inject constructor(
             date = date.plusDays(1)
         }
         store.updateState { it.copy(dirtyFrom = null) }
+    }
+
+    /** The history stays here and is uploaded in full if this device is added again, even if only some files get deleted. */
+    private suspend fun deleteOwnFiles(ownId: String, ownFiles: Map<FileName, DriveFile>) {
+        val earliest = store.earliestStart(ownId)
+        store.updateState { it.copy(dirtyFrom = earliest) }
+        ownFiles.values.forEach { drive.delete(it.id) }
     }
 
     private suspend fun upload(name: FileName, content: String, existing: Map<FileName, DriveFile>) {

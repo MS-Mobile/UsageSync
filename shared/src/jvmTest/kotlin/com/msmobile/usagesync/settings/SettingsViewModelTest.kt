@@ -27,6 +27,7 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.doSuspendableAnswer
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verifyBlocking
 import java.io.IOException
 import java.time.ZoneOffset
@@ -111,12 +112,50 @@ class SettingsViewModelTest {
         assertTrue(isOn(system = null, opened = true))
     }
 
+    @Test
+    fun `this device is on Drive only when added and connected`() {
+        fun isOnDrive(status: SyncStatus, isAdded: Boolean): Boolean {
+            val viewModel = createViewModel(status = status, isDeviceAdded = isAdded)
+            viewModel.onEvent(UiEvent.Resumed)
+            return viewModel.uiState.value.isDeviceOnDrive
+        }
+        assertTrue(isOnDrive(SyncStatus.OK, isAdded = true))
+        assertFalse(isOnDrive(SyncStatus.OK, isAdded = false))
+        assertFalse(isOnDrive(SyncStatus.NEVER, isAdded = true))
+    }
+
+    @Test
+    fun `removing this device needs confirmation`() {
+        val refresherRef = MockReferenceHolder<Refresher>()
+        val viewModel = createViewModel(status = SyncStatus.OK, refresherRef = refresherRef)
+        viewModel.onEvent(UiEvent.Resumed)
+        viewModel.onEvent(UiEvent.RemoveOwnClicked)
+        assertTrue(viewModel.uiState.value.isConfirmingOwnRemoval)
+        verifyBlocking(requireNotNull(refresherRef.value), never()) { refresh() }
+        viewModel.onEvent(UiEvent.RemoveOwnConfirmed)
+        assertFalse(viewModel.uiState.value.isConfirmingOwnRemoval)
+        assertFalse(viewModel.uiState.value.isDeviceOnDrive)
+        verifyBlocking(requireNotNull(refresherRef.value)) { refresh() }
+    }
+
+    @Test
+    fun `adding this device back syncs it`() {
+        val refresherRef = MockReferenceHolder<Refresher>()
+        val viewModel = createViewModel(status = SyncStatus.OK, isDeviceAdded = false, refresherRef = refresherRef)
+        viewModel.onEvent(UiEvent.Resumed)
+        viewModel.onEvent(UiEvent.AddOwnClicked)
+        assertTrue(viewModel.uiState.value.isDeviceOnDrive)
+        verifyBlocking(requireNotNull(refresherRef.value)) { refresh() }
+    }
+
     private fun createViewModel(
         hasUsageAccess: Boolean = false,
         status: SyncStatus = SyncStatus.NEVER,
         removalFails: Boolean = false,
         isAutostartOn: Boolean? = null,
         autostartOpened: Boolean = false,
+        isDeviceAdded: Boolean = true,
+        refresherRef: MockReferenceHolder<Refresher>? = null,
         deletion: CompletableDeferred<Unit> = CompletableDeferred(Unit),
         engineRef: MockReferenceHolder<SyncEngine>? = null,
         widgetRef: MockReferenceHolder<WidgetUpdater>? = null,
@@ -125,8 +164,12 @@ class SettingsViewModelTest {
             on { hasUsageAccess() } doReturn hasUsageAccess
             on { this.isAutostartOn() } doReturn isAutostartOn
         }
+        var state = AppState(syncStatus = status, autostartOpened = autostartOpened, isDeviceAdded = isDeviceAdded)
         val store = mock<SessionStore> {
-            onBlocking { state() } doReturn AppState(syncStatus = status, autostartOpened = autostartOpened)
+            onBlocking { state() } doSuspendableAnswer { state }
+            onBlocking { updateState(any()) } doSuspendableAnswer {
+                state = it.getArgument<(AppState) -> AppState>(0)(state)
+            }
             onBlocking { devices() } doReturn listOf(Device("bb", "Tablet", DeviceKind.TABLET, 5))
         }
         val ownDevice = mock<OwnDevice> {
@@ -140,6 +183,7 @@ class SettingsViewModelTest {
         }
         engineRef?.value = engine
         val refresher = mock<Refresher> { onBlocking { refresh() } doReturn status }
+        refresherRef?.value = refresher
         val widget = mock<WidgetUpdater>()
         widgetRef?.value = widget
         val time = mock<DateTimeProvider> { on { zoneId() } doReturn ZoneOffset.UTC }

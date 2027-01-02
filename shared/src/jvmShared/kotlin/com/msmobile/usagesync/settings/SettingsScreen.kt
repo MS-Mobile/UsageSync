@@ -18,7 +18,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
@@ -55,20 +54,23 @@ import com.msmobile.usagesync.resources.home_connect
 import com.msmobile.usagesync.resources.home_settings
 import com.msmobile.usagesync.resources.home_updated
 import com.msmobile.usagesync.resources.settings_add
+import com.msmobile.usagesync.resources.settings_adding
 import com.msmobile.usagesync.resources.settings_back
 import com.msmobile.usagesync.resources.settings_cancel
 import com.msmobile.usagesync.resources.settings_devices
 import com.msmobile.usagesync.resources.settings_drive
 import com.msmobile.usagesync.resources.settings_failed
-import com.msmobile.usagesync.resources.settings_name
 import com.msmobile.usagesync.resources.settings_no_devices
+import com.msmobile.usagesync.resources.settings_not_synced
 import com.msmobile.usagesync.resources.settings_opacity
 import com.msmobile.usagesync.resources.settings_percent
 import com.msmobile.usagesync.resources.settings_remove
+import com.msmobile.usagesync.resources.settings_remove_own_text
 import com.msmobile.usagesync.resources.settings_remove_text
 import com.msmobile.usagesync.resources.settings_remove_title
 import com.msmobile.usagesync.resources.settings_removing
-import com.msmobile.usagesync.resources.settings_save
+import com.msmobile.usagesync.resources.settings_synced
+import com.msmobile.usagesync.resources.settings_this_device
 import com.msmobile.usagesync.resources.settings_time
 import com.msmobile.usagesync.resources.settings_time_text
 import com.msmobile.usagesync.resources.settings_usage
@@ -125,6 +127,10 @@ fun SettingsScreen(onNavigateUp: () -> Unit, viewModel: SettingsViewModel = shar
             viewModel.onEvent(UiEvent.AutostartOpened)
         },
         onOpenDateTime = { platform.open(SystemPage.DATE_TIME) },
+        onAddDevice = {
+            viewModel.onEvent(UiEvent.AddOwnClicked)
+            if (!uiState.isDriveConnected) connectDrive()
+        },
         onAddWidget = { scope.launch { platform.addWidget() } },
     )
 }
@@ -140,6 +146,7 @@ private fun SettingsScreenContent(
     onOpenBattery: () -> Unit,
     onOpenAutostart: () -> Unit,
     onOpenDateTime: () -> Unit,
+    onAddDevice: () -> Unit,
     onAddWidget: () -> Unit,
 ) {
     Scaffold(
@@ -211,12 +218,18 @@ private fun SettingsScreenContent(
                     onAction = onAddWidget,
                 )
                 WidgetOpacity(uiState.widgetOpacity, onChange = { onEvent(UiEvent.WidgetOpacityChanged(it)) })
-                DeviceName(uiState.deviceName, onSave = { onEvent(UiEvent.NameSaved(it)) })
+                OwnDevice(uiState, onAdd = onAddDevice, onRemove = { onEvent(UiEvent.RemoveOwnClicked) })
                 OtherDevices(uiState.otherDevices, onRemove = { onEvent(UiEvent.RemoveClicked(it)) })
             }
         }
     }
-    uiState.deviceToRemove?.let { RemoveDialog(it, onEvent) }
+    uiState.deviceToRemove?.let {
+        RemoveDialog(it.name, stringResource(Res.string.settings_remove_text), UiEvent.RemoveConfirmed, onEvent)
+    }
+    if (uiState.isConfirmingOwnRemoval) {
+        val text = stringResource(Res.string.settings_remove_own_text)
+        RemoveDialog(uiState.deviceName, text, UiEvent.RemoveOwnConfirmed, onEvent)
+    }
 }
 
 @Composable
@@ -244,31 +257,27 @@ private fun WidgetOpacity(saved: Int, onChange: (Int) -> Unit) = Surface(
 }
 
 @Composable
-private fun DeviceName(savedName: String, onSave: (String) -> Unit) {
-    var name by remember(savedName) { mutableStateOf(savedName) }
-    Row(
-        modifier = Modifier.padding(top = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        OutlinedTextField(
-            value = name,
-            onValueChange = { name = it.take(MAX_NAME_LENGTH) },
-            label = { Text(stringResource(Res.string.settings_name)) },
-            singleLine = true,
-            modifier = Modifier.weight(1f),
-        )
-        SmallButton(stringResource(Res.string.settings_save), { onSave(name) }, enabled = name != savedName)
-    }
+private fun OwnDevice(uiState: UiState, onAdd: () -> Unit, onRemove: () -> Unit) {
+    SectionTitle(stringResource(Res.string.settings_this_device))
+    val sync = if (uiState.isDeviceOnDrive) Res.string.settings_synced else Res.string.settings_not_synced
+    val progress = if (uiState.isDeviceAdded) Res.string.settings_adding else Res.string.settings_removing
+    SettingCard(
+        title = uiState.deviceName,
+        text = listOfNotNull(uiState.deviceModel, stringResource(sync)).joinToString("\n"),
+        isDone = false,
+        action = stringResource(if (uiState.isDeviceOnDrive) Res.string.settings_remove else Res.string.settings_add),
+        onAction = if (uiState.isDeviceOnDrive) onRemove else onAdd,
+        progress = if (uiState.isChangingDevice) stringResource(progress) else null,
+    )
 }
 
 @Composable
+private fun SectionTitle(text: String) =
+    Text(text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp))
+
+@Composable
 private fun OtherDevices(devices: List<OtherDevice>, onRemove: (OtherDevice) -> Unit) {
-    Text(
-        stringResource(Res.string.settings_devices),
-        style = MaterialTheme.typography.titleMedium,
-        modifier = Modifier.padding(top = 12.dp),
-    )
+    SectionTitle(stringResource(Res.string.settings_devices))
     if (devices.isEmpty()) {
         Text(stringResource(Res.string.settings_no_devices), color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
@@ -285,12 +294,12 @@ private fun OtherDevices(devices: List<OtherDevice>, onRemove: (OtherDevice) -> 
 }
 
 @Composable
-private fun RemoveDialog(device: OtherDevice, onEvent: (UiEvent) -> Unit) = AlertDialog(
+private fun RemoveDialog(name: String, text: String, confirm: UiEvent, onEvent: (UiEvent) -> Unit) = AlertDialog(
     onDismissRequest = { onEvent(UiEvent.RemoveCancelled) },
-    title = { Text(stringResource(Res.string.settings_remove_title, device.name)) },
-    text = { Text(stringResource(Res.string.settings_remove_text)) },
+    title = { Text(stringResource(Res.string.settings_remove_title, name)) },
+    text = { Text(text) },
     confirmButton = {
-        TextButton(onClick = { onEvent(UiEvent.RemoveConfirmed) }) { Text(stringResource(Res.string.settings_remove)) }
+        TextButton(onClick = { onEvent(confirm) }) { Text(stringResource(Res.string.settings_remove)) }
     },
     dismissButton = {
         TextButton(onClick = { onEvent(UiEvent.RemoveCancelled) }) { Text(stringResource(Res.string.settings_cancel)) }
@@ -309,12 +318,10 @@ private fun statusText(uiState: UiState): String = when (uiState.syncStatus) {
     SyncStatus.UPDATE_REQUIRED -> stringResource(Res.string.status_update)
 }
 
-private const val MAX_NAME_LENGTH = 20
-
 @Preview
 @Composable
 fun SettingsScreenPreview(
     @PreviewParameter(SettingsPreviewConfigProvider::class) config: SettingsPreviewConfig,
 ) {
-    UsageSyncTheme { SettingsScreenContent(config.uiState, {}, {}, {}, {}, {}, {}, {}, {}) }
+    UsageSyncTheme { SettingsScreenContent(config.uiState, {}, {}, {}, {}, {}, {}, {}, {}, {}) }
 }

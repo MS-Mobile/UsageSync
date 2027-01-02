@@ -17,25 +17,24 @@ class OwnDeviceTest {
     }
 
     @Test
-    fun `current uses the platform's name until the user chooses one`() = runBlocking {
-        assertEquals("Pixel", createOwnDevice(chosenName = null).current().name)
-        assertEquals("Mine", createOwnDevice(chosenName = "Mine").current().name)
+    fun `current uses the platform's name`() = runBlocking {
+        assertEquals("Pixel", createOwnDevice(name = "Pixel").current().name)
     }
 
     @Test
     fun `the model is a detail only when it says more than the name`() = runBlocking {
         assertEquals("GX7AS", createOwnDevice().current().detail)
-        assertNull(createOwnDevice(chosenName = "gx7as").current().detail)
+        assertNull(createOwnDevice(name = "gx7as").current().detail)
     }
 
-    private fun createOwnDevice(rawId: String = "abc", chosenName: String? = null): OwnDevice {
+    private fun createOwnDevice(rawId: String = "abc", name: String = "Pixel"): OwnDevice {
         val identity = mock<DeviceIdentity> {
             on { this.rawId } doReturn rawId
-            on { defaultName } doReturn "Pixel"
+            on { this.name } doReturn name
             on { model } doReturn "GX7AS"
             on { kind } doReturn DeviceKind.PHONE
         }
-        val store = mock<SessionStore> { onBlocking { state() } doReturn AppState(deviceName = chosenName) }
+        val store = mock<SessionStore> { onBlocking { state() } doReturn AppState() }
         return OwnDevice(identity, store)
     }
 }

@@ -29,6 +29,7 @@ class SettingsPreviewConfigProvider : PreviewParameterProvider<SettingsPreviewCo
             ready.copy(otherDevices = ready.otherDevices.map { it.copy(name = "Sofa tablet", model = "SM-X730") }),
         ),
         SettingsPreviewConfig("Only autostart needs setup", ready.copy(needsSetup = false, isAutostartOn = false)),
+        SettingsPreviewConfig("This device not added", ready.copy(deviceModel = "25113PN0EG", isDeviceAdded = false)),
     )
 
     override fun getDisplayName(index: Int): String = values.elementAt(index).configName

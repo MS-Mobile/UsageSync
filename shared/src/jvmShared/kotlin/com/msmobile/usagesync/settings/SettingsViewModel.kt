@@ -41,10 +41,12 @@ class SettingsViewModel @Inject constructor(
             UiEvent.Resumed -> viewModelScope.launch { load() }
             UiEvent.DriveConnected -> viewModelScope.launch { refresh() }
             UiEvent.AutostartOpened -> onAutostartOpened()
-            is UiEvent.NameSaved -> onNameSaved(event.name)
+            UiEvent.AddOwnClicked -> onAddOwnClicked()
+            UiEvent.RemoveOwnClicked -> _uiState.update { it.copy(isConfirmingOwnRemoval = true) }
+            UiEvent.RemoveOwnConfirmed -> onRemoveOwnConfirmed()
             is UiEvent.WidgetOpacityChanged -> onWidgetOpacityChanged(event.percent)
             is UiEvent.RemoveClicked -> _uiState.update { it.copy(deviceToRemove = event.device) }
-            UiEvent.RemoveCancelled -> _uiState.update { it.copy(deviceToRemove = null) }
+            UiEvent.RemoveCancelled -> onRemoveCancelled()
             UiEvent.RemoveConfirmed -> onRemoveConfirmed()
             UiEvent.EventStateHandled -> _uiState.update { it.copy(eventState = UiEventState.Idle) }
         }
@@ -57,10 +59,34 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    private fun onNameSaved(name: String) {
+    /** Without Drive, the sync follows once the user has connected it. */
+    private fun onAddOwnClicked() {
+        if (_uiState.value.isDriveConnected) {
+            changeOwnDevice(isAdded = true)
+        } else {
+            viewModelScope.launch { store.updateState { it.copy(isDeviceAdded = true) } }
+        }
+    }
+
+    private fun onRemoveOwnConfirmed() {
+        _uiState.update { it.copy(isConfirmingOwnRemoval = false) }
+        changeOwnDevice(isAdded = false)
+    }
+
+    private fun onRemoveCancelled() {
+        _uiState.update { it.copy(deviceToRemove = null, isConfirmingOwnRemoval = false) }
+    }
+
+    /** The sync uploads or deletes the files. If it fails, the next one tries again. */
+    private fun changeOwnDevice(isAdded: Boolean) {
+        _uiState.update { it.copy(isDeviceAdded = isAdded, isChangingDevice = true) }
         viewModelScope.launch {
-            store.updateState { it.copy(deviceName = name.trim().ifEmpty { null }) }
-            refresh()
+            try {
+                store.updateState { it.copy(isDeviceAdded = isAdded) }
+                refresh()
+            } finally {
+                _uiState.update { it.copy(isChangingDevice = false) }
+            }
         }
     }
 
@@ -116,6 +142,8 @@ class SettingsViewModel @Inject constructor(
                 isAutostartOn = checks.isAutostartOn() ?: state.autostartOpened,
                 hasAutomaticTime = checks.hasAutomaticTime(),
                 deviceName = own.name,
+                deviceModel = own.detail,
+                isDeviceAdded = state.isDeviceAdded,
                 widgetOpacity = state.widgetOpacity,
                 otherDevices = others,
                 syncStatus = state.syncStatus,
@@ -139,7 +167,9 @@ class SettingsViewModel @Inject constructor(
         data object Resumed : UiEvent()
         data object DriveConnected : UiEvent()
         data object AutostartOpened : UiEvent()
-        data class NameSaved(val name: String) : UiEvent()
+        data object AddOwnClicked : UiEvent()
+        data object RemoveOwnClicked : UiEvent()
+        data object RemoveOwnConfirmed : UiEvent()
         data class WidgetOpacityChanged(val percent: Int) : UiEvent()
         data class RemoveClicked(val device: OtherDevice) : UiEvent()
         data object RemoveCancelled : UiEvent()
@@ -169,6 +199,10 @@ class SettingsViewModel @Inject constructor(
         val isAutostartOn: Boolean = false,
         val hasAutomaticTime: Boolean = false,
         val deviceName: String = "",
+        val deviceModel: String? = null,
+        val isDeviceAdded: Boolean = true,
+        val isChangingDevice: Boolean = false,
+        val isConfirmingOwnRemoval: Boolean = false,
         val widgetOpacity: Int = 100,
         val otherDevices: List<OtherDevice> = emptyList(),
         val syncStatus: SyncStatus = SyncStatus.NEVER,
@@ -178,5 +212,8 @@ class SettingsViewModel @Inject constructor(
     ) {
         val isDriveConnected: Boolean
             get() = syncStatus.isDriveConnected
+
+        val isDeviceOnDrive: Boolean
+            get() = isDeviceAdded && isDriveConnected
     }
 }

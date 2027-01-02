@@ -17,7 +17,7 @@ class OwnDevice @Inject constructor(private val identity: DeviceIdentity, privat
         val state = store.state()
         return Device(
             id = id,
-            name = state.deviceName ?: identity.defaultName,
+            name = identity.name,
             kind = identity.kind,
             updatedAt = state.collectedAt ?: 0L,
             model = identity.model,
