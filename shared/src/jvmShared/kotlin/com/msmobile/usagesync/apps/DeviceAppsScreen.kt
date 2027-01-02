@@ -50,6 +50,7 @@ import com.msmobile.usagesync.resources.settings_back
 import com.msmobile.usagesync.resources.widget_today
 import com.msmobile.usagesync.sharedViewModel
 import com.msmobile.usagesync.ui.theme.UsageSyncTheme
+import com.msmobile.usagesync.ui.views.DeviceModel
 import com.msmobile.usagesync.ui.theme.appColor
 import org.jetbrains.compose.resources.stringResource
 
@@ -71,7 +72,10 @@ private fun DeviceAppsScreenContent(uiState: UiState, onNavigateUp: () -> Unit) 
             TopAppBar(
                 title = {
                     val allDevices = uiState.combined?.let { stringResource(Res.string.apps_all_devices) }
-                    Text(allDevices ?: uiState.device?.name.orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Column {
+                        Text(allDevices ?: uiState.device?.name.orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        uiState.device?.model?.let { DeviceModel(it) }
+                    }
                 },
                 navigationIcon = {
                     IconButton(onClick = onNavigateUp) {

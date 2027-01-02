@@ -13,6 +13,7 @@ class HomePreviewConfigProvider : PreviewParameterProvider<HomePreviewConfig> {
         devices = previewTodayUiState.devices.take(1),
         timeline = previewTodayUiState.timeline?.let { it.copy(lanes = it.lanes.take(1), shared = emptyList()) },
     )
+    private val models = mapOf("aa" to "25113PN0EG", "bb" to "SM-X730")
     private val unusedTablet = previewTodayUiState.devices[1].copy(total = null)
 
     private val fiveDevices = previewTodayUiState.copy(
@@ -28,6 +29,15 @@ class HomePreviewConfigProvider : PreviewParameterProvider<HomePreviewConfig> {
                     TodayUiState.Lane("dd", "Work phone", listOf(previewSlice("Chrome", 1, "11:40", "12:23", "24m", 0.62f, 0.1f))),
                     TodayUiState.Lane("ee", "Kitchen tablet", listOf(previewSlice("YouTube", 0, "13:41", "14:03", "24m", 0.9f, 0.05f))),
                 ),
+            )
+        },
+    )
+
+    private val withModels = previewTodayUiState.copy(
+        devices = previewTodayUiState.devices.map { it.copy(name = "My ${it.name.lowercase()}", model = models[it.id]) },
+        timeline = previewTodayUiState.timeline?.let { timeline ->
+            timeline.copy(
+                lanes = timeline.lanes.map { it.copy(name = "My ${it.name.lowercase()}", model = models[it.deviceId]) },
             )
         },
     )
@@ -102,6 +112,7 @@ class HomePreviewConfigProvider : PreviewParameterProvider<HomePreviewConfig> {
                 ),
             ),
         ),
+        HomePreviewConfig("Devices with a model", HomeViewModel.UiState(withModels)),
     )
 
     private fun extraDevice(id: String, name: String, kind: DeviceKind) =

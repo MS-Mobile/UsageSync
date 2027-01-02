@@ -51,5 +51,9 @@ class DeviceAppsPreviewConfigProvider : PreviewParameterProvider<DeviceAppsPrevi
             UiState(device = null, combined = previewTodayUiState.combined, apps = galleryAllDevicesApps),
         ),
         DeviceAppsPreviewConfig("Gallery, phone", shared.copy(apps = galleryPhoneApps)),
+        DeviceAppsPreviewConfig(
+            "Device with a model",
+            shared.copy(device = previewTodayUiState.devices.last().copy(name = "Sofa tablet", model = "SM-X730")),
+        ),
     )
 }

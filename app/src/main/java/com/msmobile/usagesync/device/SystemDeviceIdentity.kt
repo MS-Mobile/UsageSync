@@ -12,7 +12,11 @@ class SystemDeviceIdentity @Inject constructor(@ApplicationContext private val c
     @SuppressLint("HardwareIds")
     override val rawId: String = Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID)
 
-    override val defaultName: String = Build.MODEL
+    /** Read every time, because the user can change it in Android's settings. */
+    override val defaultName: String
+        get() = Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME)?.ifBlank { null } ?: model
+
+    override val model: String = Build.MODEL
 
     override val kind: DeviceKind
         get() {

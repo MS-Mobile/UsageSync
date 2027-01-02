@@ -106,7 +106,7 @@ class SettingsViewModel @Inject constructor(
     private suspend fun load() {
         val state = store.state()
         val own = ownDevice.current()
-        val others = store.devices().map { OtherDevice(it.id, it.name, format(it), it.id in removing) }
+        val others = store.devices().map { OtherDevice(it.id, it.name, format(it), it.id in removing, it.detail) }
         _uiState.update {
             it.copy(
                 needsSetup = checks.needsSetup,
@@ -152,7 +152,13 @@ class SettingsViewModel @Inject constructor(
         data object RemoveFailed : UiEventState()
     }
 
-    data class OtherDevice(val id: String, val name: String, val updatedAt: String, val isRemoving: Boolean = false)
+    data class OtherDevice(
+        val id: String,
+        val name: String,
+        val updatedAt: String,
+        val isRemoving: Boolean = false,
+        val model: String? = null,
+    )
 
     /** Without [needsSetup] there are no system settings to change. */
     data class UiState(
