@@ -25,6 +25,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.doReturnConsecutively
 import org.mockito.kotlin.doSuspendableAnswer
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
@@ -148,12 +149,22 @@ class SettingsViewModelTest {
         verifyBlocking(requireNotNull(refresherRef.value)) { refresh() }
     }
 
+    @Test
+    fun `an added widget is noticed`() {
+        val viewModel = createViewModel(hasWidget = listOf(false, true))
+        viewModel.onEvent(UiEvent.Resumed)
+        assertFalse(viewModel.uiState.value.hasWidget)
+        viewModel.onEvent(UiEvent.WidgetAdded)
+        assertTrue(viewModel.uiState.value.hasWidget)
+    }
+
     private fun createViewModel(
         hasUsageAccess: Boolean = false,
         status: SyncStatus = SyncStatus.NEVER,
         removalFails: Boolean = false,
         isAutostartOn: Boolean? = null,
         autostartOpened: Boolean = false,
+        hasWidget: List<Boolean> = listOf(false),
         isDeviceAdded: Boolean = true,
         refresherRef: MockReferenceHolder<Refresher>? = null,
         deletion: CompletableDeferred<Unit> = CompletableDeferred(Unit),
@@ -163,6 +174,7 @@ class SettingsViewModelTest {
         val checks = mock<DeviceChecks> {
             on { hasUsageAccess() } doReturn hasUsageAccess
             on { this.isAutostartOn() } doReturn isAutostartOn
+            on { this.hasWidget() } doReturnConsecutively hasWidget
         }
         var state = AppState(syncStatus = status, autostartOpened = autostartOpened, isDeviceAdded = isDeviceAdded)
         val store = mock<SessionStore> {

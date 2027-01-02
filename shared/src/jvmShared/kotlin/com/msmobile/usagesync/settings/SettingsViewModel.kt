@@ -39,6 +39,7 @@ class SettingsViewModel @Inject constructor(
     fun onEvent(event: UiEvent) {
         when (event) {
             UiEvent.Resumed -> viewModelScope.launch { load() }
+            UiEvent.WidgetAdded -> viewModelScope.launch { load() }
             UiEvent.DriveConnected -> viewModelScope.launch { refresh() }
             UiEvent.AutostartOpened -> onAutostartOpened()
             UiEvent.AddOwnClicked -> onAddOwnClicked()
@@ -141,6 +142,7 @@ class SettingsViewModel @Inject constructor(
                 showAutostart = checks.hasAutostartSetting(),
                 isAutostartOn = checks.isAutostartOn() ?: state.autostartOpened,
                 hasAutomaticTime = checks.hasAutomaticTime(),
+                hasWidget = checks.hasWidget(),
                 deviceName = own.name,
                 deviceModel = own.detail,
                 isDeviceAdded = state.isDeviceAdded,
@@ -165,6 +167,7 @@ class SettingsViewModel @Inject constructor(
 
     sealed class UiEvent {
         data object Resumed : UiEvent()
+        data object WidgetAdded : UiEvent()
         data object DriveConnected : UiEvent()
         data object AutostartOpened : UiEvent()
         data object AddOwnClicked : UiEvent()
@@ -198,6 +201,7 @@ class SettingsViewModel @Inject constructor(
         val showAutostart: Boolean = false,
         val isAutostartOn: Boolean = false,
         val hasAutomaticTime: Boolean = false,
+        val hasWidget: Boolean = false,
         val deviceName: String = "",
         val deviceModel: String? = null,
         val isDeviceAdded: Boolean = true,
