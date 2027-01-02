@@ -40,6 +40,19 @@ class SyncEngine @Inject constructor(
         return status
     }
 
+    /** Whether Drive has a device that this one hasn't synced with yet. Only lists the files, so it is cheap. */
+    suspend fun hasNewDevice(ownId: String): Boolean {
+        val files = try {
+            drive.list()
+        } catch (_: DriveAuthException) {
+            return false
+        } catch (_: IOException) {
+            return false
+        }
+        val known = store.devices().map { it.id }.toSet() + ownId
+        return files.mapNotNull { FileName.parse(it.name) as? FileName.DeviceInfo }.any { it.deviceId !in known }
+    }
+
     /** Deletes another device's files and its local copy. It returns if that device syncs again. */
     suspend fun removeDevice(deviceId: String) {
         drive.list().filter { FileName.parse(it.name)?.deviceId == deviceId }.forEach { drive.delete(it.id) }

@@ -48,7 +48,7 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    /** Shows what the last background update stored. Checking again should not bring new numbers. */
+    /** Shows what the last background update stored. Only a new device is worth not waiting for the next one. */
     private fun onResumed() {
         viewModelScope.launch {
             val lackedAccess = totals.today.value?.hasUsageAccess == false
@@ -59,7 +59,7 @@ class HomeViewModel @Inject constructor(
             val isRestricted = !checks.isBatteryUnrestricted()
             // Stays until fixed: the refresh below would otherwise hide it at once.
             _uiState.update { it.copy(isBackgroundBlocked = isRestricted && (hasStalled || it.isBackgroundBlocked)) }
-            if (gotAccess || needsRefresh(summary)) refresh()
+            if (gotAccess || needsRefresh(summary) || refresher.hasNewDevice()) refresh()
         }
     }
 

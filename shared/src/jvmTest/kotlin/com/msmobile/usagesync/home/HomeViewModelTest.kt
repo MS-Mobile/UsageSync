@@ -60,6 +60,13 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun `opening the app refreshes when Drive has a new device`() {
+        val viewModel = createViewModel(stored = summary(collectedAt = now), hasNewDevice = true)
+        viewModel.onEvent(UiEvent.Resumed)
+        verifyRefreshes(1)
+    }
+
+    @Test
     fun `the first opening of the day refreshes`() {
         val early = dayStart + 10 * minute
         val viewModel = createViewModel(stored = summary(collectedAt = dayStart - minute).copy(calculatedAt = early))
@@ -161,12 +168,16 @@ class HomeViewModelTest {
         isBatteryUnrestricted: Boolean = true,
         running: CompletableDeferred<SyncStatus> = CompletableDeferred(SyncStatus.OK),
         today: MutableStateFlow<TodaySummary?> = MutableStateFlow(shown),
+        hasNewDevice: Boolean = false,
     ): HomeViewModel {
         val totals = mock<TotalsRepository> {
             on { this.today } doReturn today
             onBlocking { reload() } doSuspendableAnswer { today.value = stored }
         }
-        val refresher = mock<Refresher> { onBlocking { refresh() } doSuspendableAnswer { running.await() } }
+        val refresher = mock<Refresher> {
+            onBlocking { refresh() } doSuspendableAnswer { running.await() }
+            onBlocking { this.hasNewDevice() } doReturn hasNewDevice
+        }
         this.refresher.value = refresher
         val time = mock<DateTimeProvider> { on { zoneId() } doReturn ZoneOffset.UTC }
         val checks = mock<DeviceChecks> { on { this.isBatteryUnrestricted() } doReturn isBatteryUnrestricted }
