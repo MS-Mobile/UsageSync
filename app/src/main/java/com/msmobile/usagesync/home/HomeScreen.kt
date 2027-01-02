@@ -25,6 +25,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Computer
+import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material.icons.rounded.TabletAndroid
@@ -48,6 +50,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -438,7 +441,7 @@ private fun DeviceCard(device: TodayUiState.DeviceRow, onClick: () -> Unit, modi
     Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(
-                if (device.kind == DeviceKind.PHONE) Icons.Rounded.Smartphone else Icons.Rounded.TabletAndroid,
+                device.kind.icon,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(18.dp),
@@ -454,6 +457,14 @@ private fun DeviceCard(device: TodayUiState.DeviceRow, onClick: () -> Unit, modi
         )
     }
 }
+
+private val DeviceKind.icon: ImageVector
+    get() = when (this) {
+        DeviceKind.PHONE -> Icons.Rounded.Smartphone
+        DeviceKind.TABLET -> Icons.Rounded.TabletAndroid
+        DeviceKind.COMPUTER -> Icons.Rounded.Computer
+        DeviceKind.OTHER -> Icons.Rounded.Devices
+    }
 
 @Composable
 private fun Chevron(contentDescription: String?) = Icon(
