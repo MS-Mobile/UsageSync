@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.msmobile.usagesync.storage.SessionStore
 import com.msmobile.usagesync.sync.SyncStatus
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -17,6 +18,7 @@ class DriveConnectViewModel @Inject constructor(
 ) : ViewModel() {
     private val _uiState = MutableStateFlow<UiState>(UiState.Idle)
     val uiState: StateFlow<UiState> = _uiState
+    private var connecting: Job? = null
 
     fun onEvent(event: UiEvent) {
         when (event) {
@@ -26,8 +28,10 @@ class DriveConnectViewModel @Inject constructor(
         }
     }
 
+    /** Starts over when clicked again, because the user may have closed Google's page. */
     private fun onConnectClicked() {
-        viewModelScope.launch {
+        connecting?.cancel()
+        connecting = viewModelScope.launch {
             _uiState.value = try {
                 signIn.connect()?.let(UiState::ShowConsent) ?: connected()
             } catch (_: IOException) {

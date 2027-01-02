@@ -5,7 +5,10 @@ import com.msmobile.usagesync.drive.DriveConnectViewModel.UiState
 import com.msmobile.usagesync.storage.testStore
 import com.msmobile.usagesync.sync.SyncStatus
 import com.msmobile.usagesync.util.MainDispatcherRule
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -30,6 +33,21 @@ class DriveConnectViewModelTest {
 
     @Test
     fun `refusing access changes nothing`() = checkConsent(SyncStatus.NEVER, false, SyncStatus.NEVER)
+
+    @Test
+    fun `connecting again abandons the earlier attempt`() = runBlocking {
+        val attempts = mutableListOf<CompletableDeferred<Consent?>>()
+        val signIn = object : DriveSignIn {
+            override suspend fun connect() = CompletableDeferred<Consent?>(currentCoroutineContext().job).also(attempts::add).await()
+        }
+        val viewModel = DriveConnectViewModel(signIn, store)
+        viewModel.onEvent(UiEvent.ConnectClicked)
+        viewModel.onEvent(UiEvent.ConnectClicked)
+
+        assertEquals(listOf(true, false), attempts.map { it.isCancelled })
+        attempts.last().complete(null)
+        assertEquals(UiState.Connected, viewModel.uiState.first { it != UiState.Idle })
+    }
 
     private fun checkConsent(before: SyncStatus, isGranted: Boolean, after: SyncStatus) = runBlocking {
         store.updateState { it.copy(syncStatus = before) }

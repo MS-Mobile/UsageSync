@@ -12,9 +12,10 @@ import com.msmobile.usagesync.device.DeviceIdentity
 import com.msmobile.usagesync.device.WindowsDeviceChecks
 import com.msmobile.usagesync.device.WindowsDeviceIdentity
 import com.msmobile.usagesync.drive.AccessTokenProvider
-import com.msmobile.usagesync.drive.Consent
-import com.msmobile.usagesync.drive.DriveAuthException
+import com.msmobile.usagesync.drive.DesktopAuthorization
 import com.msmobile.usagesync.drive.DriveSignIn
+import com.msmobile.usagesync.drive.EncryptedTokenVault
+import com.msmobile.usagesync.drive.OAuthClient
 import com.msmobile.usagesync.platform.DesktopPlatform
 import com.msmobile.usagesync.platform.Platform
 import com.msmobile.usagesync.refresh.RefreshLoop
@@ -27,11 +28,17 @@ import com.msmobile.usagesync.usage.RecorderDatabase
 import com.msmobile.usagesync.usage.UsageEventSource
 import com.msmobile.usagesync.usage.UsageMonitor
 import com.msmobile.usagesync.usage.WindowsUsageMonitor
+import com.msmobile.usagesync.util.DateTimeProvider
+import com.msmobile.usagesync.util.DispatcherProvider
 import com.msmobile.usagesync.util.Logger
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
-import java.io.IOException
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.OkHttpClient
+import java.awt.Desktop
+import java.net.URI
+import java.util.Properties
 import javax.inject.Singleton
 
 @Module(includes = [SharedModule::class])
@@ -70,14 +77,34 @@ interface DesktopModule {
                 .recorderDao()
 
         @Provides
-        fun accessTokenProvider(): AccessTokenProvider = object : AccessTokenProvider {
-            override suspend fun token(): String = throw DriveAuthException()
-            override suspend fun invalidate(token: String) = Unit
+        @Singleton
+        fun desktopAuthorization(
+            directories: AppDirectories,
+            dateTimeProvider: DateTimeProvider,
+            dispatcherProvider: DispatcherProvider,
+        ): DesktopAuthorization {
+            val values = Properties().apply {
+                DesktopModule::class.java.getResourceAsStream("/oauth.properties")!!.use(::load)
+            }
+            return DesktopAuthorization(
+                http = OkHttpClient(),
+                client = OAuthClient(
+                    id = values.getProperty("clientId"),
+                    secret = values.getProperty("clientSecret"),
+                    authUrl = "https://accounts.google.com/o/oauth2/v2/auth".toHttpUrl(),
+                    tokenUrl = "https://oauth2.googleapis.com/token".toHttpUrl(),
+                ),
+                vault = EncryptedTokenVault(directories.data.resolve("drive.token")),
+                dateTimeProvider = dateTimeProvider,
+                dispatcher = dispatcherProvider.io,
+                openBrowser = { Desktop.getDesktop().browse(URI(it)) },
+            )
         }
 
         @Provides
-        fun driveSignIn(): DriveSignIn = object : DriveSignIn {
-            override suspend fun connect(): Consent? = throw IOException("Not available yet")
-        }
+        fun accessTokenProvider(authorization: DesktopAuthorization): AccessTokenProvider = authorization
+
+        @Provides
+        fun driveSignIn(authorization: DesktopAuthorization): DriveSignIn = authorization
     }
 }

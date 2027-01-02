@@ -31,7 +31,15 @@ Without this, the app works on one device but cannot connect to Drive. Once per 
 3. Create an OAuth client of type **Android** with the package name (`com.msmobile.usagesync.debug` for debug builds,
    `com.msmobile.usagesync` for release) and the SHA-1 of the key that signs it.
 
-No client ID or secret goes into the app. Install builds signed with the same key on every device.
+4. For the Windows app, create an OAuth client of type **Desktop app** in the same project, so that it sees the same
+   files. Put its ID and secret in `local.properties`, which git ignores, or in environment variables of the same names:
+
+   ```properties
+   GOOGLE_DESKTOP_CLIENT_ID=…
+   GOOGLE_DESKTOP_CLIENT_SECRET=…
+   ```
+
+No client ID or secret goes into the Android app. Install builds signed with the same key on every device.
 
 ## Tech Stack
 

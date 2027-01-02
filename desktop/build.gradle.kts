@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.compose.multiplatform)
@@ -21,6 +23,23 @@ dependencies {
     constraints {
         ksp(libs.kotlin.metadata.jvm)
     }
+}
+
+// The environment first, for CI, and then local.properties, which git ignores. Without either, the app can't connect Drive.
+val localProperties = Properties().apply {
+    rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use(::load)
+}
+
+fun oauthValue(name: String): String =
+    providers.environmentVariable(name).orNull ?: localProperties.getProperty(name).orEmpty()
+
+tasks.processResources {
+    val oauthValues = mapOf(
+        "clientId" to oauthValue("GOOGLE_DESKTOP_CLIENT_ID"),
+        "clientSecret" to oauthValue("GOOGLE_DESKTOP_CLIENT_SECRET"),
+    )
+    inputs.properties(oauthValues)
+    filesMatching("oauth.properties") { expand(oauthValues) }
 }
 
 compose.desktop {

@@ -65,7 +65,7 @@ Code marked **(prototyped)** compiled in that project. Everything else in this p
 
 From the docs:
 
-- Google's docs **don't say** whether two OAuth clients of one Cloud project share `appDataFolder`. **This is the main risk**, so Task 1 proves it first.
+- Google's docs **don't say** whether two OAuth clients of one Cloud project share `appDataFolder`. **They do:** on 2027-01-01, Task 1's script signed in with the Desktop client and listed the 2 device files and 35 usage files that the Android app wrote.
 - Installed apps sign in through the browser with a `127.0.0.1` redirect and PKCE ([docs](https://developers.google.com/identity/protocols/oauth2/native-app)).
 - `SetWinEventHook` needs a message loop on the thread that calls it ([docs](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setwineventhook)).
 - An Android application module can't be a KMP module, which is why `:shared` is separate ([docs](https://developer.android.com/kotlin/multiplatform/plugin)).
@@ -114,9 +114,9 @@ Each task is a branch on top of the previous task's branch, so work goes on whil
 
 If this fails, stop: syncing needs another design (for example a visible Drive folder, which needs a broader scope).
 
-- [ ] **Step 1 (owner): Create the OAuth client.** In the Google Cloud project the Android app already uses, create an OAuth client of type **Desktop app**. Keep its ID and secret out of the repo.
+- [x] **Step 1 (owner): Create the OAuth client.** In the Google Cloud project the Android app already uses, create an OAuth client of type **Desktop app**. Keep its ID and secret out of the repo.
 
-- [ ] **Step 2: Save this throwaway script outside the repo as `check-drive.ps1`**
+- [x] **Step 2: Save this throwaway script outside the repo as `check-drive.ps1`**
 
 ```powershell
 param([Parameter(Mandatory)] [string] $ClientId, [Parameter(Mandatory)] [string] $ClientSecret)
@@ -141,11 +141,11 @@ $files = Invoke-RestMethod -Headers @{ Authorization = "Bearer $($token.access_t
 $files.files.name | Group-Object { ($_ -split '_')[0] } | Select-Object Name, Count
 ```
 
-- [ ] **Step 3 (owner): Run it and sign in with the account the phone uses**
+- [x] **Step 3 (owner): Run it and sign in with the account the phone uses**
 
 Expected: a `device` row with one file per Android device, and a `usage` row. An empty result means the folder is not shared.
 
-- [ ] **Step 4: Write the result under "Facts checked while planning" and delete the script.**
+- [x] **Step 4: Write the result under "Facts checked while planning" and delete the script.**
 
 ---
 
@@ -2828,20 +2828,22 @@ private object TrayIcon : Painter() {
 
 Needs Task 1 to have passed and Task 2 to be on every Android device. The sign-in itself is plain Kotlin and goes to `SHARED_PC`; Windows only encrypts the token.
 
-- [ ] **Step 1: Give the build the OAuth client.** In `desktop/build.gradle.kts`, reading the environment first and then `local.properties`, which git ignores:
+- [x] **Step 1: Give the build the OAuth client.** In `desktop/build.gradle.kts`, reading the environment first and then `local.properties`, which git ignores:
 
 ```kotlin
+// The environment first, for CI, and then local.properties, which git ignores. Without either, the app can't connect Drive.
 val localProperties = Properties().apply {
     rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use(::load)
 }
+
 fun oauthValue(name: String): String =
     providers.environmentVariable(name).orNull ?: localProperties.getProperty(name).orEmpty()
 
-val oauthValues = mapOf(
-    "clientId" to oauthValue("GOOGLE_DESKTOP_CLIENT_ID"),
-    "clientSecret" to oauthValue("GOOGLE_DESKTOP_CLIENT_SECRET"),
-)
 tasks.processResources {
+    val oauthValues = mapOf(
+        "clientId" to oauthValue("GOOGLE_DESKTOP_CLIENT_ID"),
+        "clientSecret" to oauthValue("GOOGLE_DESKTOP_CLIENT_SECRET"),
+    )
     inputs.properties(oauthValues)
     filesMatching("oauth.properties") { expand(oauthValues) }
 }
@@ -2856,7 +2858,7 @@ clientSecret=${clientSecret}
 
 Google doesn't treat this secret as confidential, but it stays out of git so that nobody else's build uses this project's quota.
 
-- [ ] **Step 2: Write the sign-in's test, then the sign-in (prototyped).** `./gradlew :shared:jvmTest`: first a compilation failure, then 5 more tests PASS.
+- [x] **Step 2: Write the sign-in's test, then the sign-in (prototyped).** `./gradlew :shared:jvmTest`: first a compilation failure, then 9 more tests PASS.
 
 `shared/src/jvmTest/kotlin/PKG/drive/DesktopAuthorizationTest.kt`:
 
@@ -2864,8 +2866,13 @@ Google doesn't treat this secret as confidential, but it stays out of git so tha
 package com.msmobile.usagesync.drive
 
 import com.msmobile.usagesync.util.DateTimeProvider
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -2880,6 +2887,7 @@ import org.junit.Before
 import org.junit.Test
 import java.io.IOException
 import kotlin.concurrent.thread
+import kotlin.time.Duration.Companion.seconds
 
 class DesktopAuthorizationTest {
     private val google = MockWebServer()
@@ -2912,6 +2920,37 @@ class DesktopAuthorizationTest {
     }
 
     @Test
+    fun `a code that Google rejects fails and keeps the old token`() {
+        vault.token = "old"
+        google.enqueue(MockResponse(code = 400, body = """{"error":"invalid_grant"}"""))
+        val authorization = createAuthorization { "code=abc&state=$it" }
+        assertThrows(IOException::class.java) { runBlocking { authorization.connect() } }
+        assertEquals("old", vault.token)
+    }
+
+    @Test
+    fun `an answer to another sign-in is ignored`() {
+        val authorization = createAuthorization { "code=abc&state=other" }
+        assertNull(runBlocking { withTimeoutOrNull(1.seconds) { authorization.connect() ?: "connected" } })
+        assertEquals(0, google.requestCount)
+    }
+
+    @Test
+    fun `cancelling stops waiting for the browser`() = runBlocking {
+        val opened = CompletableDeferred<Unit>()
+        val authorization = createAuthorizationWith(openBrowser = { opened.complete(Unit) })
+        val connecting = launch { authorization.connect() }
+        opened.await()
+        withTimeout(5.seconds) { connecting.cancelAndJoin() }
+    }
+
+    @Test
+    fun `a build without a client never opens the browser`() {
+        val authorization = createAuthorizationWith(clientId = "", openBrowser = { error("opened $it") })
+        assertThrows(IOException::class.java) { runBlocking { authorization.connect() } }
+    }
+
+    @Test
     fun `an invalidated token is refreshed`() = runBlocking {
         vault.token = "refresh"
         google.enqueue(reply("""{"access_token":"one","expires_in":3600}"""))
@@ -2940,17 +2979,21 @@ class DesktopAuthorizationTest {
     private fun reply(body: String) = MockResponse(body = body)
 
     /** The fake browser returns to the app at once with the query [answer] gives for the state. */
-    private fun createAuthorization(answer: (state: String) -> String = { "" }) = DesktopAuthorization(
-        http = http,
-        client = OAuthClient("id", "secret", google.url("/auth"), google.url("/token")),
-        vault = vault,
-        dateTimeProvider = DateTimeProvider(),
-        dispatcher = Dispatchers.IO,
+    private fun createAuthorization(answer: (state: String) -> String = { "" }) = createAuthorizationWith(
         openBrowser = { address ->
             val url = address.toHttpUrl()
             val redirect = "${url.queryParameter("redirect_uri")}/?${answer(url.queryParameter("state")!!)}"
             thread { http.newCall(Request.Builder().url(redirect).build()).execute().close() }
         },
+    )
+
+    private fun createAuthorizationWith(clientId: String = "id", openBrowser: (String) -> Unit) = DesktopAuthorization(
+        http = http,
+        client = OAuthClient(clientId, "secret", google.url("/auth"), google.url("/token")),
+        vault = vault,
+        dateTimeProvider = DateTimeProvider(),
+        dispatcher = Dispatchers.IO,
+        openBrowser = openBrowser,
     )
 
     private class FakeVault : TokenVault {
@@ -2999,12 +3042,15 @@ import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.io.Closeable
 import java.io.IOException
-import java.net.InetAddress
-import java.net.ServerSocket
+import java.net.InetSocketAddress
+import java.net.Socket
+import java.nio.channels.ClosedByInterruptException
+import java.nio.channels.ServerSocketChannel
 
 /** Waits on this computer for the browser to come back from Google's consent page. */
 class LoopbackReceiver : Closeable {
-    private val server = ServerSocket(0, 1, InetAddress.getByName(HOST)).apply { soTimeout = TIMEOUT_MS }
+    // The socket of a channel, because interrupting the thread ends its wait. A plain ServerSocket would go on waiting.
+    private val server = ServerSocketChannel.open().bind(InetSocketAddress(HOST, 0)).socket().apply { soTimeout = TIMEOUT_MS }
     val redirectUri = "http://$HOST:${server.localPort}"
 
     /** The code Google sent for [state], or null when the user refused. Throws IOException after five minutes. */
@@ -3016,7 +3062,7 @@ class LoopbackReceiver : Closeable {
         }
     }
 
-    private fun answerNext(): HttpUrl? = server.accept().use { socket ->
+    private fun answerNext(): HttpUrl? = accept().use { socket ->
         socket.soTimeout = READ_TIMEOUT_MS
         try {
             val request = socket.getInputStream().bufferedReader().readLine().orEmpty()
@@ -3029,6 +3075,12 @@ class LoopbackReceiver : Closeable {
         } catch (_: IOException) {
             null
         }
+    }
+
+    private fun accept(): Socket = try {
+        server.accept()
+    } catch (_: ClosedByInterruptException) {
+        throw InterruptedException()
     }
 
     override fun close() = server.close()
@@ -3072,12 +3124,18 @@ class DesktopAuthorization(
     private val openBrowser: (String) -> Unit,
 ) : AccessTokenProvider, DriveSignIn {
     private val json = Json { ignoreUnknownKeys = true }
+    @Volatile
     private var current: AccessToken? = null
 
     override suspend fun token(): String {
         current?.takeIf { it.expiresAt > now() }?.let { return it.value }
         val refreshToken = withContext(dispatcher) { vault.read() } ?: throw DriveAuthException()
-        return request("grant_type" to "refresh_token", "refresh_token" to refreshToken).accessToken
+        return try {
+            request("grant_type" to "refresh_token", "refresh_token" to refreshToken).accessToken
+        } catch (e: DriveAuthException) {
+            withContext(dispatcher) { vault.clear() }
+            throw e
+        }
     }
 
     override suspend fun invalidate(token: String) {
@@ -3086,17 +3144,22 @@ class DesktopAuthorization(
 
     /** The whole sign-in happens in the browser, so there is never a consent screen left to show. */
     override suspend fun connect(): Consent? {
+        if (client.id.isEmpty()) throw IOException("This build has no OAuth client")
         val verifier = randomText()
         val state = randomText()
         LoopbackReceiver().use { receiver ->
             openBrowser(consentUrl(receiver.redirectUri, verifier, state))
             val code = runInterruptible(dispatcher) { receiver.awaitCode(state) } ?: throw IOException("The user refused")
-            val reply = request(
-                "grant_type" to "authorization_code",
-                "code" to code,
-                "code_verifier" to verifier,
-                "redirect_uri" to receiver.redirectUri,
-            )
+            val reply = try {
+                request(
+                    "grant_type" to "authorization_code",
+                    "code" to code,
+                    "code_verifier" to verifier,
+                    "redirect_uri" to receiver.redirectUri,
+                )
+            } catch (e: DriveAuthException) {
+                throw IOException("Google didn't accept the code", e)
+            }
             val refreshToken = reply.refreshToken ?: throw IOException("Google sent no refresh token")
             withContext(dispatcher) { vault.write(refreshToken) }
         }
@@ -3122,11 +3185,8 @@ class DesktopAuthorization(
         val request = Request.Builder().url(client.tokenUrl).post(form.build()).build()
         http.newCall(request).execute().use { response ->
             val body = response.body.string()
-            if (response.code == 400 && "invalid_grant" in body) {
-                // The user removed access, or the token expired.
-                vault.clear()
-                throw DriveAuthException()
-            }
+            // The user removed access, or the token or code expired.
+            if (response.code == 400 && "invalid_grant" in body) throw DriveAuthException()
             if (!response.isSuccessful) throw IOException("Google returned HTTP ${response.code}")
             try {
                 json.decodeFromString<Reply>(body)
@@ -3191,7 +3251,7 @@ class EncryptedTokenVault(private val file: Path) : TokenVault {
 }
 ```
 
-- [ ] **Step 3: Provide it.** In `DesktopModule`, replace the temporary `accessTokenProvider` and `driveSignIn` with the code below. The screens need no change: they already connect through `DriveSignIn`.
+- [x] **Step 3: Provide it.** In `DesktopModule`, replace the temporary `accessTokenProvider` and `driveSignIn` with the code below. The screens need no change: they already connect through `DriveSignIn`.
 
 ```kotlin
 @Provides
@@ -3199,7 +3259,7 @@ class EncryptedTokenVault(private val file: Path) : TokenVault {
 fun desktopAuthorization(
     directories: AppDirectories,
     dateTimeProvider: DateTimeProvider,
-    dispatchers: DispatcherProvider,
+    dispatcherProvider: DispatcherProvider,
 ): DesktopAuthorization {
     val values = Properties().apply {
         DesktopModule::class.java.getResourceAsStream("/oauth.properties")!!.use(::load)
@@ -3214,7 +3274,7 @@ fun desktopAuthorization(
         ),
         vault = EncryptedTokenVault(directories.data.resolve("drive.token")),
         dateTimeProvider = dateTimeProvider,
-        dispatcher = dispatchers.io,
+        dispatcher = dispatcherProvider.io,
         openBrowser = { Desktop.getDesktop().browse(URI(it)) },
     )
 }
@@ -3225,6 +3285,8 @@ fun accessTokenProvider(authorization: DesktopAuthorization): AccessTokenProvide
 @Provides
 fun driveSignIn(authorization: DesktopAuthorization): DriveSignIn = authorization
 ```
+
+`DriveConnectViewModel` also cancels the earlier attempt when the user clicks Connect again, because they may have closed Google's page. One more test in `DriveConnectViewModelTest` covers it.
 
 - [ ] **Step 4: Check it with a real account.** Expected: after connecting in the onboarding or the settings, the phone lists the PC under its own name within 15 minutes, both show the same combined total after refreshing, and time on both at once counts once. Then remove the app's access at `myaccount.google.com/connections`: the home screen offers to connect again after a refresh. That may also sign out the Android devices, so connect them again.
 
@@ -3281,7 +3343,7 @@ In `release-build.yml`, add a `windows` job with `needs: build` that runs `packa
         run: gh release upload "${{ needs.build.outputs.tag }}" desktop/build/compose/binaries/main/msi/*.msi
 ```
 
-- [ ] **Step 4: Update the docs.** `README.md`: Windows as a platform, the Desktop OAuth client, and the line "No client ID or secret goes into the app", which stops being true. `docs/privacy.html`: on Windows the app stores program names and when they were in use, never window titles or content. It reads when the mouse or keyboard was last used, never what was typed, and doesn't store it.
+- [ ] **Step 4: Update the docs.** `README.md`: how to install the Windows app. `docs/privacy.html`: on Windows the app stores program names and when they were in use, never window titles or content. It reads when the mouse or keyboard was last used, never what was typed, and doesn't store it.
 
 - [ ] **Step 5: Commit** `Package the Windows app` and open the PR.
 
