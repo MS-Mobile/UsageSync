@@ -52,6 +52,7 @@ class TodayUiStateMapper @Inject constructor() {
             } else {
                 null
             },
+            model = item.device.detail,
         )
     }
 
@@ -94,7 +95,7 @@ class TodayUiStateMapper @Inject constructor() {
         return TodayUiState.Timeline(
             startLabel = TIME.at(range.start, zone),
             endLabel = TIME.at(range.end, zone),
-            lanes = devices.map { TodayUiState.Lane(it.device.id, it.device.name, it.slices.map(::slice)) },
+            lanes = devices.map { TodayUiState.Lane(it.device.id, it.device.name, it.slices.map(::slice), it.device.detail) },
             shared = summary.shared.map(::span),
         )
     }

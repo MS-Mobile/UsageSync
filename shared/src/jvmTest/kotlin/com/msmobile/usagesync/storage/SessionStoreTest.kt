@@ -48,7 +48,9 @@ class SessionStoreTest {
     @Test
     fun `deleteDevice removes everything about it`() = runBlocking {
         store.insert("b", listOf(Session("x", 5, 9)))
-        store.saveDevice(Device("b", "Tablet", DeviceKind.TABLET, 1), "file", "md5")
+        val tablet = Device("b", "Tablet", DeviceKind.TABLET, 1, "SM-X730")
+        store.saveDevice(tablet, "file", "md5")
+        assertEquals(listOf(tablet), store.devices())
         store.deleteDevice("b")
 
         assertEquals(emptyList<Session>(), store.sessions("b", all))

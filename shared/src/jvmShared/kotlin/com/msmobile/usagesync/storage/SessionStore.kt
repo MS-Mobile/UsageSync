@@ -73,10 +73,10 @@ class SessionStore @Inject constructor(private val database: AppDatabase) {
 
     suspend fun remoteChecksums(): Map<String, String> = dao.remoteFiles().associate { it.name to it.md5 }
 
-    suspend fun devices(): List<Device> = dao.devices().map { Device(it.id, it.name, it.kind, it.updatedAt) }
+    suspend fun devices(): List<Device> = dao.devices().map { Device(it.id, it.name, it.kind, it.updatedAt, it.model) }
 
     suspend fun saveDevice(device: Device, fileName: String, md5: String) = transaction {
-        dao.upsertDevice(DeviceEntity(device.id, device.name, device.kind, device.updatedAt))
+        dao.upsertDevice(DeviceEntity(device.id, device.name, device.kind, device.updatedAt, device.model))
         dao.upsertRemoteFile(RemoteFileEntity(fileName, device.id, md5))
     }
 

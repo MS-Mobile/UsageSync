@@ -25,6 +25,7 @@ data class TodayUiState(
         val total: String?,
         /** Set only when the device has been silent for so long that it needs attention. */
         val silence: Silence? = null,
+        val model: String? = null,
     )
 
     /** [since] is the last day it sent anything, or null when it never did. */
@@ -37,7 +38,7 @@ data class TodayUiState(
         val shared: List<Span>,
     )
 
-    data class Lane(val deviceId: String, val name: String, val slices: List<Slice>)
+    data class Lane(val deviceId: String, val name: String, val slices: List<Slice>, val model: String? = null)
 
     /** One period in one app. [rank] is null when the app is not among the top ones. */
     data class Slice(

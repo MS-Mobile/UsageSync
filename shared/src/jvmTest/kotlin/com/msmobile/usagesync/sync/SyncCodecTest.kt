@@ -33,7 +33,7 @@ class SyncCodecTest {
 
     @Test
     fun `device round trips`() {
-        val device = Device("ab12", "My tablet", DeviceKind.TABLET, 42)
+        val device = Device("ab12", "My tablet", DeviceKind.TABLET, 42, "SM-X730")
         assertEquals(device, codec.decodeDevice(codec.encodeDevice(device)))
     }
 

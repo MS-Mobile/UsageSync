@@ -107,6 +107,7 @@ import com.msmobile.usagesync.today.TodayUiState
 import com.msmobile.usagesync.ui.theme.UsageSyncTheme
 import com.msmobile.usagesync.ui.theme.appColor
 import com.msmobile.usagesync.ui.views.FixButton
+import com.msmobile.usagesync.ui.views.DeviceModel
 import com.msmobile.usagesync.ui.views.SmallButton
 import org.jetbrains.compose.resources.stringResource
 
@@ -312,7 +313,10 @@ private fun LaneRow(
 ) = Column {
     val pick = stringResource(Res.string.home_slice_pick)
     val currentOnTap by rememberUpdatedState(onTap)
-    Caption(lane.name)
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Caption(lane.name, modifier = Modifier.alignByBaseline())
+        lane.model?.let { DeviceModel(it, Modifier.alignByBaseline()) }
+    }
     // Taller than the bar, so it is easy to tap.
     Box(
         modifier = Modifier.fillMaxWidth().height(44.dp)
@@ -474,6 +478,7 @@ private fun DeviceCard(device: TodayUiState.DeviceRow, onClick: () -> Unit, modi
             Text(device.name, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             Chevron(contentDescription = stringResource(Res.string.home_see_apps))
         }
+        device.model?.let { DeviceModel(it) }
         Text(
             device.total ?: stringResource(Res.string.home_no_data),
             fontSize = if (device.total == null) 18.sp else 26.sp,

@@ -38,11 +38,11 @@ class SyncCodec @Inject constructor() {
     fun decodeAppNames(text: String): Map<String, String> = json.decodeFromString<UsageFile>(text).names
 
     fun encodeDevice(device: Device): String =
-        json.encodeToString(DeviceFile(SCHEMA, device.id, device.name, device.kind, device.updatedAt))
+        json.encodeToString(DeviceFile(SCHEMA, device.id, device.name, device.kind, device.updatedAt, device.model))
 
     fun decodeDevice(text: String): Device {
         checkSchema(text)
-        return json.decodeFromString<DeviceFile>(text).let { Device(it.deviceId, it.name, it.kind, it.updatedAt) }
+        return json.decodeFromString<DeviceFile>(text).let { Device(it.deviceId, it.name, it.kind, it.updatedAt, it.model) }
     }
 
     private fun checkSchema(text: String) {

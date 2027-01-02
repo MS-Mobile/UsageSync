@@ -273,7 +273,7 @@ private fun OtherDevices(devices: List<OtherDevice>, onRemove: (OtherDevice) -> 
     devices.forEach { device ->
         SettingCard(
             title = device.name,
-            text = stringResource(Res.string.home_updated, device.updatedAt),
+            text = listOfNotNull(device.model, stringResource(Res.string.home_updated, device.updatedAt)).joinToString("\n"),
             isDone = false,
             action = stringResource(Res.string.settings_remove),
             onAction = { onRemove(device) },

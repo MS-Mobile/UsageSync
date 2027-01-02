@@ -20,6 +20,7 @@ class OwnDevice @Inject constructor(private val identity: DeviceIdentity, privat
             name = state.deviceName ?: identity.defaultName,
             kind = identity.kind,
             updatedAt = state.collectedAt ?: 0L,
+            model = identity.model,
         )
     }
 }

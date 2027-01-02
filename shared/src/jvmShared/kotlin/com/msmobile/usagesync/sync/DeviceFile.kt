@@ -11,4 +11,6 @@ data class DeviceFile(
     /** The codec falls back to this default when it doesn't know the kind in the file. */
     val kind: DeviceKind = DeviceKind.OTHER,
     val updatedAt: Long,
+    /** Missing in files from older versions. */
+    val model: String? = null,
 )
