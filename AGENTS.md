@@ -156,6 +156,7 @@ functions in `di/`. Never instantiate a dependency inside the class that uses it
 ./gradlew assembleDebug                 # debug build (.debug applicationId suffix)
 ./gradlew test :shared:jvmTest          # unit tests; `test` alone skips :shared
 ./gradlew :desktop:run                  # the Windows app; its data goes to %LOCALAPPDATA%\UsageSync-dev
+./gradlew :desktop:packageMsi           # the Windows installer; JAVA_HOME must be a JDK with jpackage, which Android Studio's lacks
 ./gradlew validateDebugScreenshotTest   # screenshot tests against committed references
 ./gradlew updateDebugScreenshotTest     # regenerate references after an intended UI change
 ./gradlew connectedAndroidTest          # instrumented tests (device required)
@@ -171,7 +172,7 @@ Everything is declared in `gradle/libs.versions.toml` — dependencies, plugins 
 - `versionName` comes from `version.properties`; `versionCode` from the `VERSION_CODE` env var (CI computes it).
 - Release signing reads `KEYSTORE_FILE`, `KEYSTORE_PASSWORD`, `KEYSTORE_ALIAS` from the environment. Keystores are never committed.
 - **Cut Release** workflow creates `release/<version>` and opens a PR bumping `master` to the next minor.
-- **Release Build** workflow (run on `release/<version>`) builds the signed APK/AAB, tags `v<name>+<code>` and creates the GitHub Release.
+- **Release Build** workflow (run on `release/<version>`) builds the signed APK/AAB, tags `v<name>+<code>`, creates the GitHub Release and adds the Windows installer to it.
 
 ### Signing a release locally
 - Set all three `KEYSTORE_*` variables for that one Gradle run only. The build stops if any is missing or blank; a

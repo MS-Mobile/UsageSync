@@ -1,3 +1,4 @@
+import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import java.util.Properties
 
 plugins {
@@ -42,10 +43,33 @@ tasks.processResources {
     filesMatching("oauth.properties") { expand(oauthValues) }
 }
 
+// The same version as the Android app.
+val versionName: String = Properties().apply {
+    rootProject.file("version.properties").inputStream().use(::load)
+}.getProperty("versionName")
+
 compose.desktop {
     application {
         mainClass = "com.msmobile.usagesync.DesktopMainKt"
         // SQLite and JNA load native libraries.
         jvmArgs += "--enable-native-access=ALL-UNNAMED"
+        nativeDistributions {
+            targetFormats(TargetFormat.Msi)
+            packageName = "UsageSync"
+            packageVersion = versionName
+            vendor = "MS Mobile"
+            description = "One screen-time total across your devices"
+            // suggestRuntimeModules finds the first two. Nothing in the code names the others: screen readers, other languages.
+            modules("java.instrument", "jdk.unsupported", "jdk.accessibility", "jdk.localedata")
+            windows {
+                iconFile.set(project.file("icon.ico"))
+                menuGroup = "UsageSync"
+                perUserInstall = true
+                // Relative to %LOCALAPPDATA%. The default holds the app's data, and uninstalling deletes the whole folder.
+                installationPath = "Programs/UsageSync"
+                // Never change it: Windows uses it to recognize an update.
+                upgradeUuid = "ce4aecd2-abe7-4202-b899-9f3d29a7aa60"
+            }
+        }
     }
 }
