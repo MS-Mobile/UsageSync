@@ -96,3 +96,9 @@ jobs:
       - name: Run Tests and Build the Installer
         shell: bash
         run: ./gradlew :shared:jvmTest :desktop:packageMsi
+
+      # jpackage writes what went wrong only to these files.
+      - name: Show the packaging logs
+        if: failure()
+        shell: bash
+        run: tail -n 60 desktop/build/compose/logs/*/*.txt
